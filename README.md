@@ -6,7 +6,14 @@ SWE 305 ASG2 小组项目。玩家在固定画面的 2D 关卡里从一侧穿到
 
 1. 用 GitHub Desktop 克隆本仓库，先更新 `main`。
 2. 在 Unity Hub 选择 **Add project from disk**，打开仓库里的 [`wraparound/`](wraparound/) 文件夹，版本选 **Unity 2022.3.62f1**。
-3. 在 Unity 的 Project 面板打开 `Assets/Scenes/Template.unity`。当前是起始场景。共享移动、跳跃、穿边、钥匙、开门与重试接好后，三位关卡负责人各自复制一份继续搭图。
+3. 在 Unity 的 Project 面板打开 `Assets/Scenes/Template.unity`。按 Play 试玩共用角色。已有自己的关卡场景时，把角色预制件拖进自己的场景继续搭图。
+
+## 试玩共用角色
+
+- **A / D** 或 **← / →** 左右移动，**空格 / W** 跳跃，**R** 回到出生点。跌出场景也会回到出生点。
+- 在 Game 视图选 **16:9** 试跑。从左边界出去会在右边出现，再沿右侧台阶跳过去，从左侧高台回来。穿边保留高度和速度。
+- 各关使用 [PrototypePlayer](wraparound/Assets/Prefabs/PrototypePlayer.prefab) 预制件和标记为 MainCamera 的固定正交相机。地面和平台加 Box Collider 2D，边界的对面留出角色出现的空间。
+- Template 里的 Practice Geometry 是试跑用的方块。它提供移动、跳跃、穿边和回到出生点，钥匙、开门和完整关卡重开仍由后续游戏逻辑接入。
 
 ## 五人提交位置
 

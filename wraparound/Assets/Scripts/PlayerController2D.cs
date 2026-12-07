@@ -1,0 +1,78 @@
+using UnityEngine;
+
+[DisallowMultipleComponent]
+[RequireComponent(typeof(Rigidbody2D))]
+public sealed class PlayerController2D : MonoBehaviour
+{
+    [SerializeField, Min(0f)] private float moveSpeed = 6f;
+    [SerializeField, Min(0f)] private float jumpSpeed = 9.5f;
+    [SerializeField, Min(1f)] private float fallDistance = 8f;
+    [SerializeField] private SpriteRenderer playerVisual = null;
+
+    private readonly ContactPoint2D[] contacts = new ContactPoint2D[8];
+    private Rigidbody2D body;
+    private Vector2 spawnPosition;
+    private float moveInput;
+    private bool jumpQueued;
+    private bool restartQueued;
+
+    private void Awake()
+    {
+        body = GetComponent<Rigidbody2D>();
+        spawnPosition = body.position;
+    }
+
+    private void Update()
+    {
+        if (Time.timeScale == 0f)
+            return;
+
+        bool left = Input.GetKey(KeyCode.A) || Input.GetKey(KeyCode.LeftArrow);
+        bool right = Input.GetKey(KeyCode.D) || Input.GetKey(KeyCode.RightArrow);
+        moveInput = (right ? 1f : 0f) - (left ? 1f : 0f);
+
+        if (moveInput != 0f && playerVisual != null)
+            playerVisual.flipX = moveInput < 0f;
+
+        jumpQueued |= Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.W);
+        restartQueued |= Input.GetKeyDown(KeyCode.R);
+    }
+
+    private void FixedUpdate()
+    {
+        if (restartQueued || body.position.y < spawnPosition.y - fallDistance)
+        {
+            ResetToSpawn();
+            return;
+        }
+
+        Vector2 velocity = body.velocity;
+        velocity.x = moveInput * moveSpeed;
+
+        if (jumpQueued && velocity.y <= 0.05f && IsGrounded())
+            velocity.y = jumpSpeed;
+
+        jumpQueued = false;
+        body.velocity = velocity;
+    }
+
+    public void ResetToSpawn()
+    {
+        body.position = spawnPosition;
+        body.velocity = Vector2.zero;
+        jumpQueued = false;
+        restartQueued = false;
+    }
+
+    private bool IsGrounded()
+    {
+        int count = body.GetContacts(contacts);
+        for (int i = 0; i < count; i++)
+        {
+            if (contacts[i].normal.y > 0.55f)
+                return true;
+        }
+
+        return false;
+    }
+}
