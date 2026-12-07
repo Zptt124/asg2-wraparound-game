@@ -1,2 +1,32 @@
-# asg2-wraparound-game
-SWE 305 ASG2 team project — a Unity 2D platform adventure built around screen wrapping.
+# 从画面另一边回来
+
+SWE 305 ASG2 小组项目。玩家在固定画面的 2D 关卡里从一侧穿到另一侧，拿到钥匙后打开出口。
+
+## 打开 Unity 项目
+
+1. 用 GitHub Desktop 克隆本仓库，先更新 `main`。
+2. 在 Unity Hub 选择 **Add project from disk**，打开仓库里的 [`wraparound/`](wraparound/) 文件夹，版本选 **Unity 2022.3.62f1**。
+3. 在 Unity 的 Project 面板打开 `Assets/Scenes/Template.unity`。当前是起始场景。共享移动、跳跃、穿边、钥匙、开门与重试接好后，三位关卡负责人各自复制一份继续搭图。
+
+## 五人提交位置
+
+下列 `Assets/` 路径都在 `wraparound/` 内。每位关卡负责人编辑自己的场景，可用方块同时开工。
+
+| 分工 | 提交位置 | 可试玩的交付物 |
+| --- | --- | --- |
+| 第一关 | `Assets/Scenes/Level01.unity` | 从地面穿边拿钥匙，从高处跳回出口。 |
+| 第二关 | `Assets/Scenes/Level02.unity` | 两次空中穿边，先到中层拿钥匙，再回到高处出口。 |
+| 第三关 | `Assets/Scenes/Level03.unity` | 按地面、中层和高层完成三次穿边。 |
+| 角色与场景组件 | [`Assets/Sprites/`](wraparound/Assets/Sprites/)、[`Assets/Art/`](wraparound/Assets/Art/)、[`Assets/Prefabs/`](wraparound/Assets/Prefabs/)、[`Assets/Audio/`](wraparound/Assets/Audio/) | 角色、平台、墙、钥匙、门和边界标记。留存外部素材的来源和授权，再随改动提交。 |
+| 菜单与 UI | [`Assets/UI/`](wraparound/Assets/UI/)、`Assets/Scenes/MainMenu.unity`、`Assets/Scenes/Ending.unity` | 菜单、暂停、HUD 和结局。先用测试状态，在合版时接入关卡编号和钥匙状态。 |
+
+共用脚本放在 [`Assets/Scripts/`](wraparound/Assets/Scripts/)，共用预制件放在 [`Assets/Prefabs/`](wraparound/Assets/Prefabs/)。涉及共享移动、碰撞和穿边参数的改动，先在组内讲清楚，再复测三关。
+
+## 提交与合版
+
+1. 从最新版 `main` 建自己的分支，例如 `level-01`、`level-02`、`level-03` 或 `ui`。美术已有 `Character-and-Scene-Components` 分支，可以继续用。
+2. 在 Unity 保存并试玩。在 GitHub Desktop 检查文件清单，素材和场景对应的 `.meta` 一起提交。Windows 导出包放到组内约定的共享目录。
+3. 执行 **Commit → Push → Create Pull Request**，目标选 `main`。在 PR 写清改了什么、从哪打开、怎么验证。通过试玩后再合入。
+4. 在组内共享的 **ASG2 Team Development Log** 里填一行，写 `Date`、`Member`、`Task`、`Status`、`Evidence`。Evidence 可以填 PR 链接、Unity 文件名或带日期的试玩记录。
+
+**12 月 12 日首次合版。** 试玩流程按 `MainMenu → Level01 → Level02 → Level03 → Ending` 串联。每关请另一位组员从起点玩到出口，并试一次重试。`Template.unity` 留作开发样板。
