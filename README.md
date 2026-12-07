@@ -10,10 +10,18 @@ SWE 305 ASG2 小组项目。玩家在固定画面的 2D 关卡里从一侧穿到
 
 ## 试玩共用角色
 
-- **A / D** 或 **← / →** 左右移动，**空格 / W** 跳跃，**R** 回到出生点。跌出场景也会回到出生点。
+- **A / D** 或 **← / →** 左右移动，**空格 / W** 跳跃，**R** 回到出生点。跌出场景也会回到出生点。放有 LevelFlow 的场景重开时会恢复钥匙、门和进度。
 - 在 Game 视图选 **16:9** 试跑。从左边界出去会在右边出现，再沿右侧台阶跳过去，从左侧高台回来。穿边保留高度和速度。
 - 各关使用 [PrototypePlayer](wraparound/Assets/Prefabs/PrototypePlayer.prefab) 预制件和标记为 MainCamera 的固定正交相机。地面和平台加 Box Collider 2D，边界的对面留出角色出现的空间。
-- Template 里的 Practice Geometry 是试跑用的方块。它提供移动、跳跃、穿边和回到出生点，钥匙、开门和完整关卡重开仍由后续游戏逻辑接入。
+- Template 已摆好钥匙和门。先从左侧穿边到右侧地面拿钥匙，沿右侧台阶爬高，再从右向左穿回门台。碰开启的门会在 Console 显示试玩通关。按 R 验证角色、钥匙和门全部恢复。
+
+## 在关卡里放钥匙、门和重开组件
+
+- 每个关卡场景放一个 [LevelFlow](wraparound/Assets/Prefabs/LevelFlow.prefab)、一把 [LevelKey](wraparound/Assets/Prefabs/LevelKey.prefab) 和一扇 [LevelExit](wraparound/Assets/Prefabs/LevelExit.prefab)。先摆好共用角色和 MainCamera，再从地面上方检查钥匙与门的 Trigger 能覆盖玩家路线。
+- 每个场景只放一套。默认会找到场景里的玩家和 LevelFlow，有多个候选对象时在 Inspector 指定引用。
+- 在 LevelFlow 的 **Next Scene Name** 填下一关。Level01 填 Level02，Level02 填 Level03，Level03 填 Ending，并在 **File → Build Settings** 加入这些场景。留空会停在当前关并记录试玩通关。
+- HUD 读取 LevelFlow 的 `HasKey`，订阅 `KeyStateChanged` 刷新钥匙状态。暂停菜单的重试按钮可以调用 `RestartLevel()`；完成状态可通过 `IsComplete` 和 `CompletionChanged` 读取。
+- 钥匙和门的颜色与轮廓沿用美术分支的参考风格。正式素材可以直接替换 SpriteRenderer 使用的图，门的 Lock/Open 两张图保持相同尺寸。
 
 ## 五人提交位置
 

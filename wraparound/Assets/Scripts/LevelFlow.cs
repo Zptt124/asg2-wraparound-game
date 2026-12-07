@@ -1,0 +1,81 @@
+using System;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+[DisallowMultipleComponent]
+public sealed class LevelFlow : MonoBehaviour
+{
+    [Tooltip("Use a scene name or path from Build Settings. Leave empty for a practice scene.")]
+    [SerializeField] private string nextSceneName = "";
+    [SerializeField] private PlayerController2D player = null;
+
+    public bool HasKey { get; private set; }
+    public bool IsComplete { get; private set; }
+    public event Action<bool> KeyStateChanged;
+    public event Action<bool> CompletionChanged;
+
+    private bool loadingNextScene;
+
+    private void Awake()
+    {
+        if (player == null)
+            player = FindObjectOfType<PlayerController2D>();
+    }
+
+    public bool IsPlayer(Collider2D collider)
+    {
+        return player != null && collider.attachedRigidbody != null
+            && collider.attachedRigidbody.gameObject == player.gameObject;
+    }
+
+    public void CollectKey()
+    {
+        if (HasKey || IsComplete || loadingNextScene)
+            return;
+
+        HasKey = true;
+        KeyStateChanged?.Invoke(true);
+    }
+
+    public void TryComplete()
+    {
+        if (!HasKey || IsComplete || loadingNextScene)
+            return;
+
+        if (string.IsNullOrEmpty(nextSceneName))
+        {
+            IsComplete = true;
+            Debug.Log("Practice level complete. Press R to restart.", this);
+            CompletionChanged?.Invoke(true);
+            return;
+        }
+
+        if (!Application.CanStreamedLevelBeLoaded(nextSceneName))
+        {
+            Debug.LogError($"Next scene '{nextSceneName}' is missing from Build Settings.", this);
+            return;
+        }
+
+        loadingNextScene = true;
+        IsComplete = true;
+        Time.timeScale = 1f;
+        SceneManager.LoadSceneAsync(nextSceneName, LoadSceneMode.Single);
+        CompletionChanged?.Invoke(true);
+    }
+
+    public void RestartLevel()
+    {
+        if (loadingNextScene)
+            return;
+
+        Time.timeScale = 1f;
+        HasKey = false;
+        IsComplete = false;
+
+        if (player != null)
+            player.ResetToSpawn();
+
+        KeyStateChanged?.Invoke(false);
+        CompletionChanged?.Invoke(false);
+    }
+}

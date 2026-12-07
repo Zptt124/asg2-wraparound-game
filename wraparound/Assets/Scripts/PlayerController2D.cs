@@ -11,6 +11,7 @@ public sealed class PlayerController2D : MonoBehaviour
 
     private readonly ContactPoint2D[] contacts = new ContactPoint2D[8];
     private Rigidbody2D body;
+    private LevelFlow level;
     private Vector2 spawnPosition;
     private float moveInput;
     private bool jumpQueued;
@@ -20,6 +21,7 @@ public sealed class PlayerController2D : MonoBehaviour
     {
         body = GetComponent<Rigidbody2D>();
         spawnPosition = body.position;
+        level = FindObjectOfType<LevelFlow>();
     }
 
     private void Update()
@@ -42,7 +44,10 @@ public sealed class PlayerController2D : MonoBehaviour
     {
         if (restartQueued || body.position.y < spawnPosition.y - fallDistance)
         {
-            ResetToSpawn();
+            if (level != null)
+                level.RestartLevel();
+            else
+                ResetToSpawn();
             return;
         }
 
@@ -60,6 +65,7 @@ public sealed class PlayerController2D : MonoBehaviour
     {
         body.position = spawnPosition;
         body.velocity = Vector2.zero;
+        moveInput = 0f;
         jumpQueued = false;
         restartQueued = false;
     }
