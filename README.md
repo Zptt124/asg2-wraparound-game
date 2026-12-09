@@ -45,3 +45,9 @@ SWE 305 ASG2 小组项目。玩家在固定画面的 2D 关卡里从一侧穿到
 4. 在组内共享的 **ASG2 Team Development Log** 里填一行，写 `Date`、`Member`、`Task`、`Status`、`Evidence`。Evidence 可以填 PR 链接、Unity 文件名或带日期的试玩记录。
 
 **12 月 12 日首次合版。** 试玩流程按 `MainMenu → Level01 → Level02 → Level03 → Ending` 串联。每关请另一位组员从起点玩到出口，并试一次重试。`Template.unity` 留作开发样板。
+
+## Shared wrap and hazard cues
+
+- Use [PrototypePlayer](wraparound/Assets/Prefabs/PrototypePlayer.prefab) with the existing [ScreenWrap2D](wraparound/Assets/Scripts/ScreenWrap2D.cs). Keep the orthographic level camera tagged MainCamera, check both screen edges at 16:9, and leave space at the re-entry point. Wrap preserves height and velocity.
+- **Safe** · teal `#75BCB8`, emitters only. **Warning** · amber `#FFD291`, dashed or pulsing beam, [warning clip](wraparound/Assets/Audio/HazardWarning.wav) once on entry. **Active** · coral `#FF9179`, continuous bright beam, [hit clip](wraparound/Assets/Audio/HazardHit.wav) only on an actual hit. Level 3 uses a 0.6-second warning. Keep the states distinguishable by line style and sound as well as color.
+- [Industrial platform sprite](wraparound/Assets/Sprites/IndustrialPlatform.png) · assign to a SpriteRenderer and align the pale top edge with the top of the BoxCollider2D. Use your scene's own platform dimensions and background.
