@@ -4,5 +4,26 @@
 EditorBuildSettings:
   m_ObjectHideFlags: 0
   serializedVersion: 2
-  m_Scenes: []
+  m_Scenes:
+  - enabled: 1
+    path: Assets/menu/startMenu.unity
+    guid: a156bba33f447a84795c8922fe50a959
+  - enabled: 1
+    path: Assets/menu/levelSelect.unity
+    guid: 87237617a67a19245ab15189902040fc
+  - enabled: 1
+    path: Assets/menu/ScenePause.unity
+    guid: 3104a330cdde27e46aa86da84a30ff55
+  - enabled: 1
+    path: Assets/menu/Level01.unity
+    guid: b4d9793363adf01439a28af8a722cb0c
+  - enabled: 1
+    path: Assets/menu/EndScene.unity
+    guid: 29f23233eaea8d1458b4c42b9cb3985e
+  - enabled: 1
+    path: Assets/menu/Level02.unity
+    guid: 1e2ed1d700b6b35499b24ddc28a1d887
+  - enabled: 1
+    path: Assets/menu/Level03.unity
+    guid: 2cda990e2423bbf4892e6590ba056729
   m_configObjects: {}
