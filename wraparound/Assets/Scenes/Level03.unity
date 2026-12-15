@@ -1599,6 +1599,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2639bb57ef254586b4fffb410a310c96, type: 3}
   m_Name:
   m_EditorClassIdentifier:
+  exitLaser: {fileID: 80103}
+  railLaser: {fileID: 80203}
+  poweredCue: {fileID: 8300000, guid: 6525ccfdb5c54715b0f1179e7371877f, type: 3}
+  launchCue: {fileID: 8300000, guid: f6fccd5f646e4fba8834b11cc44e1ab2, type: 3}
+  recoverCue: {fileID: 8300000, guid: 9c4bee8f9db64fa7822e16e58fcb1348, type: 3}
   powerLights:
   - {fileID: 10192}
   - {fileID: 15022}
@@ -7819,3 +7824,155 @@ SpriteRenderer:
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
+--- !u!1001 &80100
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 5000, guid: 62c425eb913e4cf4a27ba6de3c2d85ab, type: 3}
+      propertyPath: m_Name
+      value: Exit Laser
+      objectReference: {fileID: 0}
+    - target: {fileID: 5001, guid: 62c425eb913e4cf4a27ba6de3c2d85ab, type: 3}
+      propertyPath: m_RootOrder
+      value: 9
+      objectReference: {fileID: 0}
+    - target: {fileID: 5001, guid: 62c425eb913e4cf4a27ba6de3c2d85ab, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 8.47
+      objectReference: {fileID: 0}
+    - target: {fileID: 5001, guid: 62c425eb913e4cf4a27ba6de3c2d85ab, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 4.47
+      objectReference: {fileID: 0}
+    - target: {fileID: 5001, guid: 62c425eb913e4cf4a27ba6de3c2d85ab, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5001, guid: 62c425eb913e4cf4a27ba6de3c2d85ab, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.7071068
+      objectReference: {fileID: 0}
+    - target: {fileID: 5001, guid: 62c425eb913e4cf4a27ba6de3c2d85ab, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5001, guid: 62c425eb913e4cf4a27ba6de3c2d85ab, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5001, guid: 62c425eb913e4cf4a27ba6de3c2d85ab, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0.7071068
+      objectReference: {fileID: 0}
+    - target: {fileID: 5001, guid: 62c425eb913e4cf4a27ba6de3c2d85ab, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 90
+      objectReference: {fileID: 0}
+    - target: {fileID: 5003, guid: 62c425eb913e4cf4a27ba6de3c2d85ab, type: 3}
+      propertyPath: warningClip
+      value:
+      objectReference: {fileID: 8300000, guid: 11129d71f48149838703058ae5c49cce, type: 3}
+    - target: {fileID: 5003, guid: 62c425eb913e4cf4a27ba6de3c2d85ab, type: 3}
+      propertyPath: hitClip
+      value:
+      objectReference: {fileID: 8300000, guid: c6baab1b02c4448cb8aa9839c61a905f, type: 3}
+    - target: {fileID: 5001, guid: 62c425eb913e4cf4a27ba6de3c2d85ab, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 0.81
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 62c425eb913e4cf4a27ba6de3c2d85ab, type: 3}
+--- !u!114 &80103 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 5003, guid: 62c425eb913e4cf4a27ba6de3c2d85ab, type: 3}
+  m_PrefabInstance: {fileID: 80100}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6738eb11609c406f8e95c71080c49aa2, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+--- !u!1001 &80200
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 5000, guid: 62c425eb913e4cf4a27ba6de3c2d85ab, type: 3}
+      propertyPath: m_Name
+      value: Rail Laser
+      objectReference: {fileID: 0}
+    - target: {fileID: 5001, guid: 62c425eb913e4cf4a27ba6de3c2d85ab, type: 3}
+      propertyPath: m_RootOrder
+      value: 10
+      objectReference: {fileID: 0}
+    - target: {fileID: 5001, guid: 62c425eb913e4cf4a27ba6de3c2d85ab, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -0.415
+      objectReference: {fileID: 0}
+    - target: {fileID: 5001, guid: 62c425eb913e4cf4a27ba6de3c2d85ab, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 3.01
+      objectReference: {fileID: 0}
+    - target: {fileID: 5001, guid: 62c425eb913e4cf4a27ba6de3c2d85ab, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5001, guid: 62c425eb913e4cf4a27ba6de3c2d85ab, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.7071068
+      objectReference: {fileID: 0}
+    - target: {fileID: 5001, guid: 62c425eb913e4cf4a27ba6de3c2d85ab, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5001, guid: 62c425eb913e4cf4a27ba6de3c2d85ab, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5001, guid: 62c425eb913e4cf4a27ba6de3c2d85ab, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0.7071068
+      objectReference: {fileID: 0}
+    - target: {fileID: 5001, guid: 62c425eb913e4cf4a27ba6de3c2d85ab, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 90
+      objectReference: {fileID: 0}
+    - target: {fileID: 5003, guid: 62c425eb913e4cf4a27ba6de3c2d85ab, type: 3}
+      propertyPath: warningClip
+      value:
+      objectReference: {fileID: 8300000, guid: 11129d71f48149838703058ae5c49cce, type: 3}
+    - target: {fileID: 5003, guid: 62c425eb913e4cf4a27ba6de3c2d85ab, type: 3}
+      propertyPath: hitClip
+      value:
+      objectReference: {fileID: 8300000, guid: c6baab1b02c4448cb8aa9839c61a905f, type: 3}
+    - target: {fileID: 5001, guid: 62c425eb913e4cf4a27ba6de3c2d85ab, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 0.32
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 62c425eb913e4cf4a27ba6de3c2d85ab, type: 3}
+--- !u!114 &80203 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 5003, guid: 62c425eb913e4cf4a27ba6de3c2d85ab, type: 3}
+  m_PrefabInstance: {fileID: 80200}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6738eb11609c406f8e95c71080c49aa2, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
