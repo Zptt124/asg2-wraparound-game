@@ -37,6 +37,12 @@ public sealed class LevelFlow : MonoBehaviour
         KeyStateChanged?.Invoke(true);
     }
 
+    // Only the standalone preview opts into the existing practice completion path.
+    internal void UsePracticeMode()
+    {
+        nextSceneName = string.Empty;
+    }
+
     public void TryComplete()
     {
         if (!HasKey || IsComplete || loadingNextScene)
