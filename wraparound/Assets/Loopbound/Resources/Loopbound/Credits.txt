@@ -1,0 +1,61 @@
+LOOPBOUND | THE LAST INSPECTOR
+Asset credits for the Unity edition
+
+SOUND EFFECTS
+Kenney | Interface Sounds (2020) | CC0 1.0
+https://opengameart.org/content/interface-sounds
+click_002 (menu), switch_002 (pause and lift), pluck_001 (jump),
+drop_003 (landing), glass_002 (pickup), maximize_003 (core power),
+error_004 (warning), confirmation_002 (sector clear), bong_001 (finale).
+
+Kenney | Sci-Fi Sounds (2020) | CC0 1.0
+https://opengameart.org/content/sci-fi-sounds
+doorOpen_000 (unlock), forceField_000 (wrap), impactMetal_000 (reset),
+laserSmall_000 (active beam).
+The game adjusts volume, speed, duration and fades at runtime.
+
+ART AND TEXTURES
+Drummyfish | Big pack of hand painted tiling textures | CC0 1.0
+https://opengameart.org/content/big-pack-of-hand-painted-tiling-textures
+Steel panels, key, door leaves and emitter lights. Cropped, tinted and layered.
+
+Rusted Metallic Plate Texture by Philman401 (2010) | CC BY 3.0
+https://opengameart.org/content/rusted-metallic-plate-texture
+https://creativecommons.org/licenses/by/3.0/
+Renamed plate.png. Cropped, scaled, tinted and layered for metal trim,
+moving platforms, wall panels, doors and laser housings.
+
+BorisMedvedev | Magical Orbs Pack | CC0 1.0
+https://opengameart.org/content/magical-orbs-pack
+Light blue and golden orbs with rotating rings and core labels.
+
+Rawdanitsu | Lasers and beams | CC0 1.0
+https://opengameart.org/content/lasers-and-beams
+Selected amber and red effects for warning and active beams.
+
+CC0 1.0 | https://creativecommons.org/publicdomain/zero/1.0/
+
+Pip, the animation sheet and the five scene backgrounds were generated
+with AI. This game uses AI-assisted programming, interface design and
+English text. The licenses above apply to the named source assets only.
+
+
+BACKGROUND MUSIC | MintoDog | OpenGameArt | CC0 1.0
+https://creativecommons.org/publicdomain/zero/1.0/
+Original Ogg files. Playback volume and transitions adjusted in Unity.
+
+Main menu | 100 BPM
+https://opengameart.org/content/magic-puzzle-title
+
+Calibration Room | 110 BPM
+https://opengameart.org/content/magic-puzzle-in-game-1
+
+Transit Depot | 120 BPM
+https://opengameart.org/content/magic-puzzle-in-game-2
+
+Sync Hub | 138 BPM
+https://opengameart.org/content/sci-fi-puzzle-in-game-1
+
+Dawn Over Luma | 95 BPM
+https://opengameart.org/content/cozy-puzzle-title
+

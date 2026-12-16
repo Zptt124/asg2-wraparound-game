@@ -1,3 +1,7 @@
+# LOOPBOUND | The Last Inspector
+
+**Three-sector Unity edition** — Open `wraparound/Assets/Scenes/MainMenu.unity` in Unity 2022.3.62f1 and press Play. See [controls, integration notes and asset credits](LOOPBOUND.md). The original prototype instructions below are retained for the team.
+
 # 从画面另一边回来
 
 SWE 305 ASG2 小组项目。玩家在固定画面的 2D 关卡里从一侧穿到另一侧，拿到钥匙后打开出口。
