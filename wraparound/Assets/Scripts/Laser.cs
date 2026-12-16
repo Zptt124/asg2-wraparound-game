@@ -4,7 +4,8 @@ using UnityEngine;
 [RequireComponent(typeof(BoxCollider2D))]
 public sealed class Laser : MonoBehaviour
 {
-    private enum LaserState
+    public LaserState State => currentState;
+    public enum LaserState
     {
         Off,
         Safe,

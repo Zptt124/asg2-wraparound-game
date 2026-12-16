@@ -15,6 +15,8 @@ public sealed class LevelFlow : MonoBehaviour
     public event Action<bool> CompletionChanged;
 
     private bool loadingNextScene;
+    public System.Action<string> PresentClear;
+
 
     private void Awake()
     {
@@ -65,7 +67,10 @@ public sealed class LevelFlow : MonoBehaviour
         loadingNextScene = true;
         IsComplete = true;
         Time.timeScale = 1f;
-        SceneManager.LoadSceneAsync(nextSceneName, LoadSceneMode.Single);
+        if (PresentClear != null)
+            PresentClear(nextSceneName);
+        else
+            SceneManager.LoadSceneAsync(nextSceneName, LoadSceneMode.Single);
         CompletionChanged?.Invoke(true);
     }
 

@@ -40,8 +40,21 @@ public sealed class PlayerController2D : MonoBehaviour
         restartQueued |= Input.GetKeyDown(KeyCode.R);
     }
 
+    // The optional demo feeds the same input queue as keyboard play.
+    public System.Func<Vector2> DemoInput;
+    public void QueueJump() => jumpQueued = true;
+    public float TouchDirection { get; set; }
+
     private void FixedUpdate()
     {
+        if (DemoInput != null)
+        {
+            Vector2 step = DemoInput();
+            moveInput = step.x;
+            jumpQueued |= step.y > 0f;
+        }
+        else if (TouchDirection != 0f) moveInput = TouchDirection;
+
         if (restartQueued || body.position.y < spawnPosition.y - fallDistance)
         {
             if (level != null)
