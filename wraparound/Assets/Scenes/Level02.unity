@@ -947,6 +947,10 @@ PrefabInstance:
       propertyPath: m_LocalPosition.y
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 4104, guid: ae45d0fcf2394f9b88e5041b1e618739, type: 3}
+      propertyPath: nextSceneName
+      value: Level03
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
