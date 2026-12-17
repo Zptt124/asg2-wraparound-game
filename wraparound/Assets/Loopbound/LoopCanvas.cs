@@ -12,7 +12,8 @@ public sealed partial class Loopbound
     Font typeface;
     int cursor;
     Vector2 pointer,pressPoint;
-    bool clicked;
+    bool clicked,pressValid;
+    void OnDisable(){pressValid=false;}
     string activeSlider;
     const int UILayer=5;
     void CreateCanvas()
@@ -115,8 +116,19 @@ public sealed partial class Loopbound
     {
         Vector3 mouse=Input.mousePosition;
         pointer=new Vector2((mouse.x-ox)/scale,(Screen.height-mouse.y-oy)/scale);
-        if(Input.GetMouseButtonDown(0))pressPoint=pointer;
-        clicked=Input.GetMouseButtonUp(0)&&activeSlider==null;
+        if(checking){
+            pointer=checkPointer;
+            clicked=checkClick;
+            if(clicked)pressPoint=pointer;
+            checkClick=false;
+            return;
+        }
+        if(Input.GetMouseButtonDown(0)){
+            pressPoint=pointer;
+            pressValid=true;
+        }
+        clicked=pressValid && Input.GetMouseButtonUp(0) && activeSlider==null;
+        if(!Input.GetMouseButton(0))pressValid=false;
     }
     float firstLine;
     string[] lines;

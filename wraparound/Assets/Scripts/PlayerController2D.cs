@@ -14,12 +14,27 @@ public sealed class PlayerController2D : MonoBehaviour
     private LevelFlow level;
     private Vector2 spawnPosition;
     private float moveInput;
-    private bool jumpQueued;
+    private const float JumpBuffer = 0.12f;
+    private const float EdgeGrace = 0.10f;
+    private float jumpRemaining;
+    private float graceRemaining;
+    private static PhysicsMaterial2D slideMaterial;
     private bool restartQueued;
 
     private void Awake()
     {
         body = GetComponent<Rigidbody2D>();
+        // Keep the original footprint and jump arc, but let Pip slide up a ledge.
+        if (!slideMaterial)
+            slideMaterial = new PhysicsMaterial2D("Pip") { friction = 0f, bounciness = 0f };
+        body.sharedMaterial = slideMaterial;
+        // Leave clearance under low steps without moving the feet or changing width.
+        if (TryGetComponent(out BoxCollider2D box))
+        {
+            const float headClearance = 0.06f;
+            box.size -= Vector2.up * headClearance;
+            box.offset -= Vector2.up * (headClearance * 0.5f);
+        }
         spawnPosition = body.position;
         level = FindObjectOfType<LevelFlow>();
     }
@@ -36,13 +51,19 @@ public sealed class PlayerController2D : MonoBehaviour
         if (moveInput != 0f && playerVisual != null)
             playerVisual.flipX = moveInput < 0f;
 
-        jumpQueued |= Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.W);
+        if (Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.W))
+            QueueJump();
         restartQueued |= Input.GetKeyDown(KeyCode.R);
     }
 
     // The optional demo feeds the same input queue as keyboard play.
     public System.Func<Vector2> DemoInput;
-    public void QueueJump() => jumpQueued = true;
+    public void QueueJump() => jumpRemaining = JumpBuffer;
+
+    public void ClearJumpState()
+    {
+        jumpRemaining = graceRemaining = 0f;
+    }
     public float TouchDirection { get; set; }
 
     private void FixedUpdate()
@@ -51,7 +72,7 @@ public sealed class PlayerController2D : MonoBehaviour
         {
             Vector2 step = DemoInput();
             moveInput = step.x;
-            jumpQueued |= step.y > 0f;
+            if (step.y > 0f) QueueJump();
         }
         else if (TouchDirection != 0f) moveInput = TouchDirection;
 
@@ -67,10 +88,19 @@ public sealed class PlayerController2D : MonoBehaviour
         Vector2 velocity = body.velocity;
         velocity.x = moveInput * moveSpeed;
 
-        if (jumpQueued && velocity.y <= 0.05f && IsGrounded())
-            velocity.y = jumpSpeed;
+        if (velocity.y <= 0.05f && IsGrounded())
+            graceRemaining = EdgeGrace;
 
-        jumpQueued = false;
+        if (jumpRemaining > 0f && graceRemaining > 0f)
+        {
+            velocity.y = jumpSpeed;
+            ClearJumpState();
+        }
+        else
+        {
+            jumpRemaining = Mathf.Max(0f, jumpRemaining - Time.fixedDeltaTime);
+            graceRemaining = Mathf.Max(0f, graceRemaining - Time.fixedDeltaTime);
+        }
         body.velocity = velocity;
     }
 
@@ -79,7 +109,7 @@ public sealed class PlayerController2D : MonoBehaviour
         body.position = spawnPosition;
         body.velocity = Vector2.zero;
         moveInput = 0f;
-        jumpQueued = false;
+        ClearJumpState();
         restartQueued = false;
     }
 

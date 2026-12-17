@@ -39,6 +39,7 @@ internal sealed class LoopStage : MonoBehaviour
     public int Resets {get;private set;}
     public int Phase {get;private set;}
     public Level03PowerLift Lift => lift;
+    public SyncTower Tower {get;private set;}
 
     Sprite Make(string id)
     {
@@ -70,13 +71,20 @@ internal sealed class LoopStage : MonoBehaviour
                 && !r.GetComponent<LoopHazard>())r.forceRenderingOff=true;
         foreach(var a in FindObjectsOfType<AudioSource>(true))
             if(a.gameObject.scene==gameObject.scene)a.mute=true;
-        Paint("Level0"+n,cam.transform.position,width,height,-100).color=new Color(.74f,.75f,.77f);
+        Tower=cam.GetComponent<SyncTower>();
+        float stretch=Tower?1.26f:1;
+        var backdrop=Paint("Level0"+n,cam.transform.position,width*stretch,height*stretch,-100);
+        backdrop.color=new Color(.74f,.75f,.77f);
+        if(Tower)Tower.SetScenery(backdrop,Paint("Dawn",cam.transform.position,width,height*818f/720f*1.08f,-99));
         foreach(var box in FindObjectsOfType<BoxCollider2D>(true))
         {
             int i=System.Array.IndexOf(Decks[n-1],box.name);
+            if(Tower && box.name=="Service divider")i=1;
+            if(Tower && box.name.StartsWith("Relay "))i=5;
             if(i<0)continue;
             Vector2 size=Vector2.Scale(box.size,box.transform.lossyScale);
             Vector2 pos=box.transform.TransformPoint(box.offset);
+            if(Tower && i==0){pos.y-=.45f;size.y+=.90f;}
             if(n==1 && i==0){pos.x=0;size.x=20;}
             var r=Paint("Deck"+(n-1)+"_"+i,pos,size.x,size.y,2,box.transform);
             if(i==9)liftPanel=r;
