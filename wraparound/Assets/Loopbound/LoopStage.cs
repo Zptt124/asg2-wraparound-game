@@ -66,7 +66,8 @@ internal sealed class LoopStage : MonoBehaviour
         float height=cam.orthographicSize*2,u=720/height;
         width=height*16/9;
         foreach(var r in FindObjectsOfType<Renderer>(true))
-            if(r.gameObject.scene==gameObject.scene && r.name!="Guide" && r.name!="Track")r.forceRenderingOff=true;
+            if(r.gameObject.scene==gameObject.scene && r.name!="Guide" && r.name!="Track"
+                && !r.GetComponent<LoopHazard>())r.forceRenderingOff=true;
         foreach(var a in FindObjectsOfType<AudioSource>(true))
             if(a.gameObject.scene==gameObject.scene)a.mute=true;
         Paint("Level0"+n,cam.transform.position,width,height,-100).color=new Color(.74f,.75f,.77f);

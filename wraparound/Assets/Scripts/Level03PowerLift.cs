@@ -283,6 +283,8 @@ public sealed class Level03PowerLift : MonoBehaviour
             (inExit&&!returned) || (returned&&pos.x>0&&!inExit))Recover(true);
     }
 
+    public void RecoverFromHazard() => Recover(false);
+
     void Hit()=>Recover(false);
 
     void Recover(bool fall)
