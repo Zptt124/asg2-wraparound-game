@@ -195,42 +195,69 @@ public sealed class TransitDepot : MonoBehaviour
     public string RouteHint()
     {
         if (pip == null)
-            return "Climb the depot platforms and use the wrap lanes.";
+            return "Climb the depot platforms and use the wrap edges.";
 
         Vector2 p = pip.position;
         bool hasKey = flow != null && flow.HasKey;
 
         if (!hasKey)
         {
-            if (p.y < -3.7f)
-                return p.x < 2.0f ? "Jump over the live grate on 02, then wrap left." : "Climb up-left toward the first scanner.";
+            if (p.y < -5.3f)
+                return "Jump up-left onto the electrified deck.";
+            if (p.y < -4.3f && p.x < 0f)
+                return p.x > -6.50f
+                    ? "Jump left over the electrified grate."
+                    : "Jump through the left edge to the right deck.";
+            if (p.y < -3.4f)
+                return "Climb up-left toward the scanner deck.";
             if (p.y < -1.8f)
-                return "Wait for H2 scanner to turn teal, then climb to the extended launch deck.";
-            return "Jump left across the boundary to reach the key and checkpoint 06.";
+            {
+                if (p.x <= 1.35f)
+                    return "Jump up-left onto the long launch deck.";
+                return ScannerSafe(2)
+                    ? "Cross left through the scanner now."
+                    : "Wait for the scanner to turn teal, then cross left.";
+            }
+            return "Run left and jump through the edge to grab the key.";
         }
 
         if (!AtUpperCheckpoint)
         {
-            if (p.y < 1.5f)
-                return "Use the run-up on 07 to jump the electric arc, then climb left.";
-            if (p.y < 3.4f)
-                return p.x < 0f ? "Jump left through wrap W3 to the upper-right deck." : "Climb the staggered steps back toward checkpoint 11.";
-            return "Land on deck 11 to secure the upper checkpoint.";
+            if (p.y < 0.2f)
+                return "Jump up-left toward the electric arc deck.";
+            if (p.y < 1.6f)
+                return p.x > -0.10f
+                    ? "Jump left over the electric arc."
+                    : "Jump up-left onto the upper wrap deck.";
+            if (p.y < 3.5f && p.x < 0f)
+                return "Jump through the left edge to the far-right deck.";
+            if (p.y < 5.2f)
+                return "Climb the staggered steps left to the upper checkpoint.";
+            return "Land on the checkpoint platform to save your progress.";
         }
+
+        if (p.y < 6.4f)
+            return "Jump up-left toward the exit laser.";
 
         if (p.y < 7.55f && p.x < 0f)
         {
-            bool h4Safe = h4Laser != null && h4Laser.State == Laser.LaserState.Safe;
-            return h4Safe ? "H4 is safe! Cross left and jump through wrap W4." : "Wait on the right of H4 for the safe window.";
+            if (p.x <= -6.85f)
+                return "Jump through the left edge to the waiting deck.";
+            return ScannerSafe(4)
+                ? "Cross the laser now, then wrap left."
+                : "Wait for the laser to turn teal.";
         }
 
         if (p.y < 8.65f && p.x > 0f)
-            return "Safe waiting deck 13. Observe staggered scanner H5 above before climbing.";
+            return "Wait safely here, then climb up-left toward the final scanner.";
 
         if (p.y < 10.10f)
         {
-            bool h5Safe = h5Scanner != null && h5Scanner.State == LoopHazard.Phase.Safe;
-            return h5Safe ? "Cross H5 now and jump up-left to the exit!" : "Hold in front of H5 until the red beam clears.";
+            if (p.x <= 1.35f)
+                return "Jump up-left onto the exit platform.";
+            return ScannerSafe(5)
+                ? "Cross the final scanner now!"
+                : "Wait for the final scanner to turn teal.";
         }
 
         return "Enter the unlocked transit exit door.";
