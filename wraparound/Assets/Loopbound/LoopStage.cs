@@ -86,6 +86,11 @@ internal sealed class LoopStage : MonoBehaviour
             Vector2 pos=box.transform.TransformPoint(box.offset);
             if(Tower && i==0){pos.y-=.45f;size.y+=.90f;}
             if(n==1 && i==0){pos.x=0;size.x=20;}
+            // Thin jump-through treads keep the same walking surface as their collider.
+            if(Tower && box.usedByEffector && box.attachedRigidbody==null){
+                pos.y+=(size.y-.16f)*.5f;
+                size.y=.16f;
+            }
             var r=Paint("Deck"+(n-1)+"_"+i,pos,size.x,size.y,2,box.transform);
             if(i==9)liftPanel=r;
         }
