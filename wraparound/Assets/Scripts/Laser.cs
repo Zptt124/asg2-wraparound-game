@@ -44,6 +44,7 @@ public sealed class Laser : MonoBehaviour
     private float currentPhaseDuration;
     private float stateTimer;
     private bool hitTriggered;
+    private TransitDepot depot;
 
     private void Awake()
     {
@@ -68,6 +69,7 @@ public sealed class Laser : MonoBehaviour
 
         if (level == null)
             level = FindObjectOfType<LevelFlow>();
+        depot = FindObjectOfType<TransitDepot>();
     }
 
     private void OnEnable()
@@ -226,7 +228,15 @@ public sealed class Laser : MonoBehaviour
             if (audioSource != null && hitClip != null)
                 audioSource.PlayOneShot(hitClip);
             Debug.Log("You were hit by a laser! Restarting level...", this);
-            level.RestartLevel();
+            if (depot != null && depot.HasCheckpoint)
+            {
+                depot.RecoverFromHazard();
+                hitTriggered = false;
+            }
+            else
+            {
+                level.RestartLevel();
+            }
         }
     }
 }

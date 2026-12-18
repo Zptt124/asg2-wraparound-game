@@ -12,6 +12,7 @@ public sealed class Level03PowerLift : MonoBehaviour
     static readonly Vector2 A=new Vector2(-7.58f,.89f), B=new Vector2(4.33f,3.25f);
     static readonly Color Cyan=new Color(.21f,.96f,.95f), Gold=new Color(1,.77f,.22f),
         Steel=new Color(.18f,.31f,.4f), Dark=new Color(.05f,.105f,.16f), Red=new Color(1,.32f,.27f);
+    SyncTower tower;
     LevelFlow level;
     Rigidbody2D player, lift, shuttle;
     BoxCollider2D deck, railDeck;
@@ -56,6 +57,7 @@ public sealed class Level03PowerLift : MonoBehaviour
 
     void Awake()
     {
+        tower=FindObjectOfType<SyncTower>();
         level=FindObjectOfType<LevelFlow>();
         player=FindObjectOfType<PlayerController2D>().GetComponent<Rigidbody2D>();
         square=GetComponent<SpriteRenderer>().sprite;
@@ -147,6 +149,7 @@ public sealed class Level03PowerLift : MonoBehaviour
     void ResetStation()
     {
         Powered=riding=returned=lit=suppressDrift=false;
+        if(tower)tower.ResetRoute();
         Resets=0;
         carryJump=false;
         railTime=0;
@@ -228,7 +231,9 @@ public sealed class Level03PowerLift : MonoBehaviour
             gate=Mathf.Min(1,gate+dt/1.2f);
             Gate(Mathf.SmoothStep(0,1,gate));
         }
-        bool aboard=Touches(deck)&&player.velocity.y<.1f;
+        // Contact arrays can still describe the previous physics step after a teleport.
+        bool aboard=Mathf.Abs(player.position.x-lift.position.x)<1.32f &&
+            Touches(deck)&&player.velocity.y<.1f;
         if(aboard)riding=true;
         if(riding&&top<High){
             float next=Mathf.MoveTowards(top,High,1.65f*dt);
@@ -279,9 +284,10 @@ public sealed class Level03PowerLift : MonoBehaviour
         }
         Vector2 pos=player.position;
         bool inExit=pos.x>6.01f && pos.y>2.63f;
-        if(pos.y<-.64f || (riding&&top>=High&&pos.y<2.04f) ||
-            (inExit&&!returned) || (returned&&pos.x>0&&!inExit))Recover(true);
+        if(pos.y<-.64f || (riding&&top>=High&&pos.y<2.04f) || (inExit&&!returned))Recover(true);
     }
+
+    public void RecoverFromHazard() => Recover(false);
 
     void Hit()=>Recover(false);
 
@@ -289,11 +295,12 @@ public sealed class Level03PowerLift : MonoBehaviour
     {
         if(lockTime>0||!Powered||level.IsComplete)return;
         Resets++;
+        player.GetComponent<PlayerController2D>().ClearJumpState();
         carryJump=false;
         suppressDrift=returned && player.velocity.x<0;
         player.velocity=Vector2.zero;
         lockTime=.22f;
-        if(returned)player.position=new Vector2(-5.95f,High+.51f);
+        if(returned)player.position=tower ? tower.ReturnPoint : new Vector2(-5.95f,High+.51f);
         else if(level.HasKey){
             player.position=B;
             // Bring the cart back for the next attempt instead of a full empty lap.

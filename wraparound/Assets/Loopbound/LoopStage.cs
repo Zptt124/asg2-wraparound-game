@@ -39,6 +39,8 @@ internal sealed class LoopStage : MonoBehaviour
     public int Resets {get;private set;}
     public int Phase {get;private set;}
     public Level03PowerLift Lift => lift;
+    public SyncTower Tower {get;private set;}
+    public TransitDepot Depot {get;private set;}
 
     Sprite Make(string id)
     {
@@ -66,17 +68,34 @@ internal sealed class LoopStage : MonoBehaviour
         float height=cam.orthographicSize*2,u=720/height;
         width=height*16/9;
         foreach(var r in FindObjectsOfType<Renderer>(true))
-            if(r.gameObject.scene==gameObject.scene && r.name!="Guide" && r.name!="Track")r.forceRenderingOff=true;
+            if(r.gameObject.scene==gameObject.scene && r.name!="Guide" && r.name!="Track"
+                && !r.GetComponent<LoopHazard>())r.forceRenderingOff=true;
         foreach(var a in FindObjectsOfType<AudioSource>(true))
             if(a.gameObject.scene==gameObject.scene)a.mute=true;
-        Paint("Level0"+n,cam.transform.position,width,height,-100).color=new Color(.74f,.75f,.77f);
+        Tower=cam.GetComponent<SyncTower>();
+        Depot=cam.GetComponent<TransitDepot>();
+        float stretch=(Tower||Depot)?1.26f:1;
+        var backdrop=Paint("Level0"+n,cam.transform.position,width*stretch,height*stretch,-100);
+        backdrop.color=new Color(.74f,.75f,.77f);
+        if(Tower)Tower.SetScenery(backdrop,Paint("Dawn",cam.transform.position,width,height*818f/720f*1.08f,-99));
+        if(Depot)Depot.SetScenery(backdrop,Paint("Dawn",cam.transform.position,width,height*818f/720f*1.08f,-99));
         foreach(var box in FindObjectsOfType<BoxCollider2D>(true))
         {
             int i=System.Array.IndexOf(Decks[n-1],box.name);
+            if(Tower && box.name=="Service divider")i=1;
+            if(Tower && box.name.StartsWith("Relay "))i=5;
+            if(Depot && box.name=="Lower divider")i=1;
+            if(Depot && box.name.StartsWith("Depot "))i=(box.name=="Depot 01"?2:box.name=="Depot 15"?8:5);
             if(i<0)continue;
             Vector2 size=Vector2.Scale(box.size,box.transform.lossyScale);
             Vector2 pos=box.transform.TransformPoint(box.offset);
+            if(Tower && i==0){pos.y-=.45f;size.y+=.90f;}
             if(n==1 && i==0){pos.x=0;size.x=20;}
+            // Thin jump-through treads keep the same walking surface as their collider.
+            if(Tower && box.usedByEffector && box.attachedRigidbody==null){
+                pos.y+=(size.y-.16f)*.5f;
+                size.y=.16f;
+            }
             var r=Paint("Deck"+(n-1)+"_"+i,pos,size.x,size.y,2,box.transform);
             if(i==9)liftPanel=r;
         }
@@ -139,6 +158,9 @@ internal sealed class LoopStage : MonoBehaviour
             if(lift.RailOpen&&!rail)sound.Fx("switch",.21f,.76f);
             if(lift.Resets>recovered){Resets++;sound.Fx("impactMetal",.22f);lastX=body.position.x;}
             powered=lift.Powered;rail=lift.RailOpen;recovered=lift.Resets;
+        }
+        else if(Depot && Depot.Resets>recovered){
+            Resets++;sound.Fx("impactMetal",.22f,.91f);lastX=body.position.x;recovered=Depot.Resets;
         }
         foreach(var b in beams){
             int state=b.read();

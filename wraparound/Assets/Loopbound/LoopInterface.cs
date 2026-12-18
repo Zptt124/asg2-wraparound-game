@@ -6,15 +6,34 @@ public sealed partial class Loopbound
 {
     static readonly Color Cream=new Color32(255,242,207,255), Gold=new Color32(255,207,136,255),
         Teal=new Color32(131,222,208,255), Ink=new Color32(12,32,41,255), Gray=new Color32(196,215,209,255);
+    readonly System.Collections.Generic.Dictionary<string,float> highlights =
+        new System.Collections.Generic.Dictionary<string,float>();
+    void ButtonLayer(Texture2D art,Rect rect,Color tint)
+    {
+        var image=Element<UnityEngine.UI.RawImage>(rect);
+        image.texture=art;
+        image.color=tint;
+    }
     bool Button(string title,float x,float y,float w=310,float h=60,bool primary=false,int size=21,bool link=false)
     {
         Rect r=new Rect(x,y,w,h);
         bool hover=r.Contains(pointer);
+        highlights.TryGetValue(title,out float glow);
+        glow=Mathf.MoveTowards(glow,hover?1:0,Time.unscaledDeltaTime*9f);
+        highlights[title]=glow;
+        bool held=hover && pressValid && r.Contains(pressPoint) && Input.GetMouseButton(0);
+        float lift=held ? -1f : 2f*glow;
         if(!link){
-            Box(x-2,y-2,w+4,h+2,hover?Teal:Color.clear);
-            Picture(primary?"Primary":"Button",x,y,w,h);
+            // Preserve the painted corners on both shadow and brass rim.
+            var face=Art(primary?"Primary":"Button");
+            float edge=1.25f*glow;
+            ButtonLayer(face,new Rect(x,y+2,w,h),new Color(0,.08f,.1f,.4f));
+            ButtonLayer(Art("Primary"),new Rect(x-edge,y-lift-edge,w+2*edge,h+2*edge),
+                new Color(1,.94f,.78f,glow*(primary ? .36f : .85f)));
+            ButtonLayer(face,new Rect(x,y-lift,w,h),held?new Color(.9f,.86f,.8f):Color.white);
         }
-        Text(title,x,y+h*.5f-2,w,size,link?(hover?Teal:Gold):primary?Ink:Cream,true);
+        Color label=link?Color.Lerp(Gold,Cream,glow):primary?Ink:Color.Lerp(Cream,Gold,glow);
+        Text(title,x,y+h*.5f-2-lift,w,size,label,true);
         if(!Hit(r))return false;
         sound.Fx("click",.16f);
         return true;
@@ -118,10 +137,12 @@ public sealed partial class Loopbound
         bool key=flow.HasKey;
         if(sector==1)return key?"Climb the steps and cross the right edge from the top platform.":"Walk off the left edge to find the golden key.";
         if(sector==2){
+            if(stage.Depot)return stage.Depot.RouteHint();
             if(!key)return "Climb the left steps. Jump left from the edge.";
             return stage.Phase==2?"Warning! Wait for the next safe window.":stage.Phase==3?"Laser active. Stay on the right platform.":"Climb the right steps. Watch the exit scanner.";
         }
         var l=stage.Lift;
+        if(stage.Tower && (!l.Powered||l.Returned))return stage.Tower.RouteHint();
         if(!l.Powered)return "Wrap left, climb the steps, then jump through the right edge to Core A.";
         if(l.Returned)return l.Green?"Jump through the left edge to reach the exit.":"Wait for the exit laser to switch off.";
         if(!l.RailOpen)return "Jump onto the gold lift.";

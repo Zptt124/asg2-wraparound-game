@@ -6,7 +6,9 @@ using UnityEngine;
 // Optional Windows player smoke test. Only runs when explicitly requested.
 public sealed partial class Loopbound
 {
-    static bool checking;
+    static bool checking, returningFromEnding;
+    Vector2 checkPointer=new Vector2(-100,-100);
+    bool checkClick;
     static float started;
     static readonly float[] Samples = new float[1024];
     static float peak;
@@ -15,8 +17,14 @@ public sealed partial class Loopbound
 
     void StartCheck()
     {
+        if(checking && sector==0){
+            if(!returningFromEnding)errors++;
+            Debug.Log("CHECK FINISHED wraps="+totalWraps+" resets="+totalResets+" errors="+errors);
+            Application.Quit(errors==0?0:3);
+            return;
+        }
         if(sector==0 && Array.IndexOf(Environment.GetCommandLineArgs(),"-loopbound-check")>=0){
-            checking=true;
+            checking=true;returningFromEnding=false;
             Captures=Path.GetFullPath("LoopboundChecks");
             Application.targetFrameRate=60;
             started=Time.realtimeSinceStartup;
@@ -77,9 +85,20 @@ public sealed partial class Loopbound
             Begin(1,true);
         }else if(sector==4){
             Capture("Ending");
-            yield return new WaitForSecondsRealtime(.7f);
-            Debug.Log("CHECK FINISHED wraps="+totalWraps+" resets="+totalResets+" errors="+errors);
-            Application.Quit(errors==0?0:3);
+            checkPointer=new Vector2(250,587);
+            yield return new WaitForSecondsRealtime(.5f);
+            Capture("EndingHover");
+            checkPointer=new Vector2(250,658);
+            yield return new WaitForSecondsRealtime(6f);
+            if(page!=ScreenMode.Ending || loading)errors++;
+            Capture("MenuHover");
+            yield return new WaitForSecondsRealtime(.4f);
+            returningFromEnding=true;
+            Debug.Log("CHECK ending stayed open");
+            checkClick=true;
+            yield return new WaitForSecondsRealtime(2f);
+            Debug.LogError("CHECK Main Menu click failed");
+            Application.Quit(2);
         }else{
             Capture(Scenes[sector]);
             if(sector==1){
@@ -90,14 +109,30 @@ public sealed partial class Loopbound
                 if(elapsed!=before)Debug.LogError("Time advanced while paused");
                 Show(back);Show(ScreenMode.Play);
             }
-            bool collected=false,beam=false,core=false;
+            bool collected=false,beam=false,core=false,upper=false,roof=false,exitDeck=false;
             while(page==ScreenMode.Play){
+                if(stage.Tower && stage.Tower.AtRelay && !upper){upper=true;Capture("Relay");}
+                if(stage.Tower && stage.Tower.AtSummit && !roof){roof=true;Capture("Summit");}
+                if(stage.Tower && stage.Tower.AtSummit && !exitDeck && player.transform.position.y>17.35f && Mathf.Abs(player.GetComponent<Rigidbody2D>().velocity.y)<.1f){
+                    exitDeck=true;
+                    Capture("FinalGate");
+                }
                 if(stage.Lift&&stage.Lift.RailOpen&&!core){core=true;Capture("Shuttle");}
                 if(flow.HasKey&&!collected){collected=true;Capture("Key"+sector);}
                 if(stage.Phase==3&&!beam){beam=true;Capture("Beam"+sector);}
                 yield return null;
             }
-            if(page==ScreenMode.Clear)Capture("Clear"+sector);
+            if(page==ScreenMode.Clear){
+                Debug.Log("CHECK sector="+sector+" time="+elapsed+" wraps="+stage.Wraps+" resets="+stage.Resets);
+                Capture("Clear"+sector);
+            }
+            if(sector==3 && page==ScreenMode.Clear){
+                yield return new WaitForSecondsRealtime(3f);
+                if(loading || page!=ScreenMode.Clear)errors++;
+                Debug.Log("CHECK final results stayed open");
+                checkPointer=new Vector2(780,562);
+                checkClick=true;
+            }
         }
     }
     void CheckProgress()
@@ -105,7 +140,7 @@ public sealed partial class Loopbound
         if(!checking)return;
         AudioListener.GetOutputData(Samples,0);
         foreach(float f in Samples)peak=Mathf.Max(peak,Mathf.Abs(f));
-        if(Time.realtimeSinceStartup-started>105||(!demo&&stage)){
+        if(Time.realtimeSinceStartup-started>155||(!demo&&stage)){
             Debug.LogError("CHECK FAILED "+sector+" "+page+" step="+step);
             checking=false;Application.Quit(2);
         }

@@ -78,6 +78,16 @@ public sealed partial class Loopbound : MonoBehaviour
         var seq=LoopRoutes.Steps[sector-1];
         if(step>=seq.Length){TakeOver();return Vector2.zero;}
         Vector2Int entry=seq[step];
+        if(checking && tick==0 && entry.y!=4) Debug.Log("ROUTE "+sector+" step="+step+" pos="+player.GetComponent<Rigidbody2D>().position+" resets="+stage.Resets);
+        if(entry.y==4){
+            // Only send direction/jump inputs once the actual scanner has cycled to safe.
+            bool safe=stage.Depot ? stage.Depot.ScannerSafe(entry.x)
+                : entry.x==8 ? stage.Lift.Green : stage.Tower.ScannerSafe(entry.x);
+            if(tick==0 && safe)return Vector2.zero;
+            tick=1;
+            if(safe){step++;tick=0;}
+            return Vector2.zero;
+        }
         bool jump=tick==0&&(entry.y==1||entry.y==3);
         if(++tick>=Mathf.Abs(entry.x)){tick=0;step++;}
         return new Vector2(entry.y>=2?0:Mathf.Sign(entry.x),jump?1:0);
@@ -87,9 +97,8 @@ public sealed partial class Loopbound : MonoBehaviour
     {
         totalWraps+=stage.Wraps;totalResets+=stage.Resets;totalTime+=elapsed;
         sound.Fx("confirmation",.28f);
-        next=destination;delay=demo?2.5f:float.PositiveInfinity;
+        next=destination;delay=demo && sector<3 ? 2.5f : float.PositiveInfinity;
         Show(ScreenMode.Clear);
-        if(destination=="Ending")delay=1.15f;
     }
     void Load(string scene)
     {
@@ -102,14 +111,14 @@ public sealed partial class Loopbound : MonoBehaviour
     {
         if(page==ScreenMode.Settings)sound.Save();
         if(target==ScreenMode.Settings||target==ScreenMode.Select||target==ScreenMode.Credits||target==ScreenMode.Help)back=page;
-        page=target;activeSlider=null;
+        page=target;activeSlider=null;pressValid=false;clicked=false;
         if(player)player.TouchDirection=0;
         Time.timeScale=stage&&page!=ScreenMode.Play?0:1;
         sound.Duck=page==ScreenMode.Pause||page==ScreenMode.Clear;
     }
     void Pause(){sound.Fx("switch");Show(ScreenMode.Pause);}
     void Retry(){TakeOver();flow.RestartLevel();Show(ScreenMode.Play);}
-    void OnApplicationFocus(bool focus){if(!checking&&!focus&&stage&&page==ScreenMode.Play&&!loading)Pause();}
+    void OnApplicationFocus(bool focus){if(!focus)pressValid=false;if(!checking&&!focus&&stage&&page==ScreenMode.Play&&!loading)Pause();}
     void OnApplicationQuit(){if(sound)sound.Save();}
     void Update()
     {
@@ -130,10 +139,9 @@ public sealed partial class Loopbound : MonoBehaviour
             if(Input.GetKeyDown(KeyCode.R))Retry();
         }else if(page==ScreenMode.Clear){
             delay-=Time.unscaledDeltaTime;
-            if(enter||delay<=0)Load(next);
+            if(sector<3 && (enter||delay<=0))Load(next);
         }else if(page==ScreenMode.Menu){if(enter)Begin(1);}
-        else if(page==ScreenMode.Ending){if(escape)Load("MainMenu");}
-        else if(escape)Show(back);
+        else if(escape && page!=ScreenMode.Ending)Show(back);
         else if(page==ScreenMode.Select)for(int i=1;i<=3;i++)if(Input.GetKeyDown((KeyCode)((int)KeyCode.Alpha0+i)))Begin(i);
     }
     void Touch()
