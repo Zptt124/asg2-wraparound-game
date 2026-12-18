@@ -81,7 +81,8 @@ public sealed partial class Loopbound : MonoBehaviour
         if(checking && tick==0 && entry.y!=4) Debug.Log("ROUTE "+sector+" step="+step+" pos="+player.GetComponent<Rigidbody2D>().position+" resets="+stage.Resets);
         if(entry.y==4){
             // Only send direction/jump inputs once the actual scanner has cycled to safe.
-            bool safe=entry.x==8 ? stage.Lift.Green : stage.Tower.ScannerSafe(entry.x);
+            bool safe=stage.Depot ? stage.Depot.ScannerSafe(entry.x)
+                : entry.x==8 ? stage.Lift.Green : stage.Tower.ScannerSafe(entry.x);
             if(tick==0 && safe)return Vector2.zero;
             tick=1;
             if(safe){step++;tick=0;}

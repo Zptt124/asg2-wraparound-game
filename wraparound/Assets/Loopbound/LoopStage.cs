@@ -40,6 +40,7 @@ internal sealed class LoopStage : MonoBehaviour
     public int Phase {get;private set;}
     public Level03PowerLift Lift => lift;
     public SyncTower Tower {get;private set;}
+    public TransitDepot Depot {get;private set;}
 
     Sprite Make(string id)
     {
@@ -72,15 +73,19 @@ internal sealed class LoopStage : MonoBehaviour
         foreach(var a in FindObjectsOfType<AudioSource>(true))
             if(a.gameObject.scene==gameObject.scene)a.mute=true;
         Tower=cam.GetComponent<SyncTower>();
-        float stretch=Tower?1.26f:1;
+        Depot=cam.GetComponent<TransitDepot>();
+        float stretch=(Tower||Depot)?1.26f:1;
         var backdrop=Paint("Level0"+n,cam.transform.position,width*stretch,height*stretch,-100);
         backdrop.color=new Color(.74f,.75f,.77f);
         if(Tower)Tower.SetScenery(backdrop,Paint("Dawn",cam.transform.position,width,height*818f/720f*1.08f,-99));
+        if(Depot)Depot.SetScenery(backdrop,Paint("Dawn",cam.transform.position,width,height*818f/720f*1.08f,-99));
         foreach(var box in FindObjectsOfType<BoxCollider2D>(true))
         {
             int i=System.Array.IndexOf(Decks[n-1],box.name);
             if(Tower && box.name=="Service divider")i=1;
             if(Tower && box.name.StartsWith("Relay "))i=5;
+            if(Depot && box.name=="Lower divider")i=1;
+            if(Depot && box.name.StartsWith("Depot "))i=(box.name=="Depot 01"?2:box.name=="Depot 15"?8:5);
             if(i<0)continue;
             Vector2 size=Vector2.Scale(box.size,box.transform.lossyScale);
             Vector2 pos=box.transform.TransformPoint(box.offset);
@@ -153,6 +158,9 @@ internal sealed class LoopStage : MonoBehaviour
             if(lift.RailOpen&&!rail)sound.Fx("switch",.21f,.76f);
             if(lift.Resets>recovered){Resets++;sound.Fx("impactMetal",.22f);lastX=body.position.x;}
             powered=lift.Powered;rail=lift.RailOpen;recovered=lift.Resets;
+        }
+        else if(Depot && Depot.Resets>recovered){
+            Resets++;sound.Fx("impactMetal",.22f,.91f);lastX=body.position.x;recovered=Depot.Resets;
         }
         foreach(var b in beams){
             int state=b.read();

@@ -137,6 +137,7 @@ public sealed partial class Loopbound
         bool key=flow.HasKey;
         if(sector==1)return key?"Climb the steps and cross the right edge from the top platform.":"Walk off the left edge to find the golden key.";
         if(sector==2){
+            if(stage.Depot)return stage.Depot.RouteHint();
             if(!key)return "Climb the left steps. Jump left from the edge.";
             return stage.Phase==2?"Warning! Wait for the next safe window.":stage.Phase==3?"Laser active. Stay on the right platform.":"Climb the right steps. Watch the exit scanner.";
         }
