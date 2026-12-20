@@ -43,9 +43,7 @@ Masked and tinted for the animated floor and low electric arc.
 
 CC0 1.0 | https://creativecommons.org/publicdomain/zero/1.0/
 
-Pip, the animation sheet and the five scene backgrounds were generated
-with AI. This game uses AI-assisted programming, interface design and
-English text. The licenses above apply to the named source assets only.
+The licenses above apply to the named source assets only.
 
 
 BACKGROUND MUSIC | MintoDog | OpenGameArt | CC0 1.0
