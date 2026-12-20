@@ -30,9 +30,10 @@ internal sealed class LoopStage : MonoBehaviour
     LevelFlow flow;
     LoopAudio sound;
     Rigidbody2D body;
+    Camera viewCam;
     SpriteRenderer pip, copy, door, pickup, coreB, liftPanel;
     Level03PowerLift lift;
-    float open, width, lastX, previousY, land, run, bob;
+    float open, width, viewHeight, camMinY, camMaxY, camTargetY, lastX, previousY, land, run, bob;
     bool powered, rail;
     int recovered;
     public int Wraps {get;private set;}
@@ -65,8 +66,13 @@ internal sealed class LoopStage : MonoBehaviour
         body=player.GetComponent<Rigidbody2D>(); lastX=body.position.x;
         lift=FindObjectOfType<Level03PowerLift>();
         var cam=Camera.main;
+        viewCam=n==1?cam:null;
         float height=cam.orthographicSize*2,u=720/height;
+        viewHeight=height;
         width=height*16/9;
+        camMinY=cam.transform.position.y;
+        float screenTop=camMinY+height*.5f;
+        float highestY=screenTop;
         foreach(var r in FindObjectsOfType<Renderer>(true))
             if(r.gameObject.scene==gameObject.scene && r.name!="Guide" && r.name!="Track"
                 && !r.GetComponent<LoopHazard>())r.forceRenderingOff=true;
@@ -74,21 +80,36 @@ internal sealed class LoopStage : MonoBehaviour
             if(a.gameObject.scene==gameObject.scene)a.mute=true;
         Tower=cam.GetComponent<SyncTower>();
         Depot=cam.GetComponent<TransitDepot>();
-        float stretch=(Tower||Depot)?1.26f:1;
-        var backdrop=Paint("Level0"+n,cam.transform.position,width*stretch,height*stretch,-100);
-        backdrop.color=new Color(.74f,.75f,.77f);
-        if(Tower)Tower.SetScenery(backdrop,Paint("Dawn",cam.transform.position,width,height*818f/720f*1.08f,-99));
-        if(Depot)Depot.SetScenery(backdrop,Paint("Dawn",cam.transform.position,width,height*818f/720f*1.08f,-99));
+        if(n!=1)
+        {
+            float stretch=(Tower||Depot)?1.26f:1;
+            var backdrop=Paint("Level0"+n,cam.transform.position,width*stretch,height*stretch,-100);
+            backdrop.color=new Color(.74f,.75f,.77f);
+            if(Tower)Tower.SetScenery(backdrop,Paint("Dawn",cam.transform.position,width,height*818f/720f*1.08f,-99));
+            if(Depot)Depot.SetScenery(backdrop,Paint("Dawn",cam.transform.position,width,height*818f/720f*1.08f,-99));
+        }
         foreach(var box in FindObjectsOfType<BoxCollider2D>(true))
         {
+            if(box.gameObject.scene!=gameObject.scene)continue;
             int i=System.Array.IndexOf(Decks[n-1],box.name);
             if(Tower && box.name=="Service divider")i=1;
             if(Tower && box.name.StartsWith("Relay "))i=5;
             if(Depot && box.name=="Lower divider")i=1;
             if(Depot && box.name.StartsWith("Depot "))i=(box.name=="Depot 01"?2:box.name=="Depot 15"?8:5);
-            if(i<0)continue;
+
             Vector2 size=Vector2.Scale(box.size,box.transform.lossyScale);
             Vector2 pos=box.transform.TransformPoint(box.offset);
+            if(n==1)
+            {
+                if(i<0)
+                {
+                    if(box.isTrigger || box.GetComponent<PlayerController2D>() || box.GetComponent<LoopHazard>())continue;
+                    i=size.y>size.x?1:size.x>4.5f?5:size.x>2.6f?4:2;
+                }
+                float top=pos.y+size.y*.5f;
+                if(top>screenTop)highestY=Mathf.Max(highestY,top+4.5f);
+            }
+            if(i<0)continue;
             if(Tower && i==0){pos.y-=.45f;size.y+=.90f;}
             if(n==1 && i==0){pos.x=0;size.x=20;}
             // Thin jump-through treads keep the same walking surface as their collider.
@@ -100,6 +121,20 @@ internal sealed class LoopStage : MonoBehaviour
             if(i==9)liftPanel=r;
         }
         var exit=FindObjectOfType<LevelExit>();
+        if(n==1)
+        {
+            if(exit && exit.transform.position.y+1.5f>screenTop)
+                highestY=Mathf.Max(highestY,exit.transform.position.y+4.25f);
+            camMaxY=Mathf.Max(camMinY,highestY-height*.5f);
+            camTargetY=camMinY;
+            int tiles=Mathf.Max(1,Mathf.CeilToInt((camMaxY-camMinY+height)/height));
+            for(int t=0;t<tiles;t++)
+            {
+                var bg=Paint("Level0"+n,new Vector2(cam.transform.position.x,camMinY+t*height),width,height,-100);
+                bg.color=new Color(.74f,.75f,.77f);
+                bg.flipY=(t%2)==1;
+            }
+        }
         door=Paint("Door0",exit.transform.position,1.32f,1.57f,4);
         doors[0]=door.sprite;
         for(int i=1;i<7;i++)doors[i]=Make("Door"+i);
@@ -142,6 +177,8 @@ internal sealed class LoopStage : MonoBehaviour
     {
         if(complete)return;
         Resets++;lastX=body.position.x;previousY=0;recovered=0;
+        camTargetY=camMinY;
+        if(viewCam){var p=viewCam.transform.position;p.y=camMinY;viewCam.transform.position=p;}
         sound.Fx("impactMetal",.22f,.91f);
     }
     void LateUpdate(){if(flow && Time.timeScale>0)Refresh();}
@@ -189,6 +226,18 @@ internal sealed class LoopStage : MonoBehaviour
         pip.sprite=copy.sprite=frames[frame];copy.flipX=pip.flipX;
         pip.transform.position=body.transform.position+Vector3.up*(-.475f+(frame==11?.1f:frame==7?.06f:0));
         copy.transform.position=pip.transform.position+Vector3.right*(lastX>0?-width:width);
+        if(viewCam && camMaxY>camMinY+.01f)
+        {
+            float py=body.position.y;
+            float lowEdge=camTargetY-viewHeight*.20f;  // 30% from bottom
+            float highEdge=camTargetY+viewHeight*.10f; // 60% from bottom
+            if(py>highEdge)camTargetY=py-viewHeight*.10f;
+            else if(py<lowEdge)camTargetY=py+viewHeight*.20f;
+            camTargetY=Mathf.Clamp(camTargetY,camMinY,camMaxY);
+            var cp=viewCam.transform.position;
+            cp.y=Mathf.Lerp(cp.y,camTargetY,1f-Mathf.Exp(-7.5f*Time.deltaTime));
+            viewCam.transform.position=cp;
+        }
     }
     void OnDestroy(){foreach(var sprite in owned)Destroy(sprite);}
 }
