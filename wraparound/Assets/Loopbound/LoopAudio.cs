@@ -15,7 +15,7 @@ internal sealed class LoopAudio : MonoBehaviour
     readonly AudioSource[] voices = new AudioSource[12];
     int current, voice, track = -1;
     public float Music, Effects;
-    public bool Muted, MusicOff, Duck;
+    public bool Muted, MusicOff, Duck, InFilm;
     public static LoopAudio Get()
     {
         if (!instance) instance = new GameObject("Loopbound Audio").AddComponent<LoopAudio>();
@@ -45,7 +45,7 @@ internal sealed class LoopAudio : MonoBehaviour
     }
     public void Score(int index)
     {
-        Duck = false;
+        Duck = InFilm = false;
         if (track == index) return;
         current = 1-current;
         track = index;
@@ -71,7 +71,7 @@ internal sealed class LoopAudio : MonoBehaviour
         for (int i=0;i<2;i++)
         {
             var source = tracks[i];
-            float goal = (i!=current || MusicOff) ? 0 : Music/.7f * TrackGains[track] * (Duck ? .28f : 1);
+            float goal = (i!=current || MusicOff || InFilm) ? 0 : Music/.7f * TrackGains[track] * (Duck ? .28f : 1);
             source.volume = Mathf.MoveTowards(source.volume,goal,Time.unscaledDeltaTime*.42f);
             if (source.volume==0 && i!=current && source.isPlaying) source.Stop();
         }

@@ -444,6 +444,7 @@ public sealed partial class Loopbound
     void LateUpdate()
     {
         if(!sound||scale<=0||!surface)return;
+        if(movie){DrawFilm();return;}
         ReadPointer();
         cursor=0;
         surface.localScale=Vector3.one*scale;

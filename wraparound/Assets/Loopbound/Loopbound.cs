@@ -108,11 +108,23 @@ public sealed partial class Loopbound : MonoBehaviour
     }
     void Load(string scene)
     {
+        if(movie || loading)return;
+        if(scene==Scenes[4])PlayFilm("Restoration",scene);
+        else LoadScene(scene);
+    }
+    void LoadScene(string scene)
+    {
         if(loading)return;
         loading=true;Time.timeScale=1;sound.Duck=false;
         SceneManager.LoadSceneAsync(scene);
     }
-    void Begin(int index,bool watch=false){ResetStats();demo=watch;Load(Scenes[index]);}
+    void Begin(int index,bool watch=false)
+    {
+        ResetStats();demo=watch;
+        if(index==1 && !watch && (page==ScreenMode.Menu || page==ScreenMode.Help))
+            PlayFilm("Opening",Scenes[index]);
+        else Load(Scenes[index]);
+    }
     void Show(ScreenMode target)
     {
         if(page==ScreenMode.Settings)sound.Save();
@@ -139,6 +151,7 @@ public sealed partial class Loopbound : MonoBehaviour
         Layout();
         if(Input.GetKeyDown(KeyCode.M))sound.Muted=!sound.Muted;
         if(Input.GetKeyDown(KeyCode.B))sound.MusicOff=!sound.MusicOff;
+        if(movie){UpdateFilm();return;}
         bool escape=Input.GetKeyDown(KeyCode.Escape)||Input.GetKeyDown(KeyCode.P);
         bool enter=Input.GetKeyDown(KeyCode.Return);
         if(page==ScreenMode.Play){

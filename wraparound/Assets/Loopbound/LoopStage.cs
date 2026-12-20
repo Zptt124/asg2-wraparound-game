@@ -182,7 +182,7 @@ internal sealed class LoopStage : MonoBehaviour
             float stretch=(Tower||Depot)?1.26f:1;
             var backdrop=Paint("Level0"+n,cam.transform.position,width*stretch,height*stretch,-100);
             backdrop.color=new Color(.74f,.75f,.77f);
-            if(Tower)Tower.SetScenery(backdrop,Paint("Dawn",cam.transform.position,width,height*818f/720f*1.08f,-99));
+            if(Tower)Tower.SetScenery(backdrop,Paint("Night",cam.transform.position,width,height*818f/720f*1.08f,-99));
             if(Depot)Depot.SetScenery(backdrop,Loopbound.Art("DepotHeights"));
         }
         var decks=new List<SpriteRenderer>();
