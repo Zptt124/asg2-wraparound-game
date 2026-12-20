@@ -140,7 +140,7 @@ public sealed partial class Loopbound : MonoBehaviour
         }else if(page==ScreenMode.Clear){
             delay-=Time.unscaledDeltaTime;
             if(sector<3 && (enter||delay<=0))Load(next);
-        }else if(page==ScreenMode.Menu){if(enter)Begin(1);}
+        }else if(page==ScreenMode.Menu){MenuKeys(enter);}
         else if(escape && page!=ScreenMode.Ending)Show(back);
         else if(page==ScreenMode.Select)for(int i=1;i<=3;i++)if(Input.GetKeyDown((KeyCode)((int)KeyCode.Alpha0+i)))Begin(i);
     }

@@ -72,6 +72,10 @@ public sealed partial class Loopbound
             pool[cursor].transform.SetSiblingIndex(cursor+(gameView?1:0));
         }
         T g=(T)pool[cursor++];
+        if(pipIdle && page!=ScreenMode.Menu && g.material==pipIdle){
+            g.material=null;
+            g.rectTransform.localRotation=Quaternion.identity;
+        }
         g.enabled=true;
         Position(g,r);
         return g;
@@ -89,7 +93,19 @@ public sealed partial class Loopbound
     }
     void Text(string text,float x,float y,float w,int size,Color color,bool bold=false,TextAnchor align=TextAnchor.MiddleCenter)
     {
-        var g=Element<UnityEngine.UI.Text>(new Rect(x,y-26,w,52));
+        // Rasterize interface labels at their final screen resolution, not 17px enlarged
+        // by the layout transform. Snap the origin and keep the original hit areas.
+        bool title=page!=ScreenMode.Play;
+        float density=title?scale:1f;
+        Rect rect=new Rect(x,y-26,w,52);
+        if(title){
+            rect.x=(Mathf.Round(ox+x*scale)-ox)/scale;
+            rect.y=(Mathf.Round(oy+rect.y*scale)-oy)/scale;
+            rect.size=new Vector2(Mathf.Round(w*scale),Mathf.Round(52*scale));
+            size=Mathf.Max(1,Mathf.RoundToInt(size*scale));
+        }
+        var g=Element<UnityEngine.UI.Text>(rect);
+        g.rectTransform.localScale=Vector3.one/density;
         g.font=typeface;g.text=text;g.fontSize=size;g.color=color;
         g.alignment=align;g.fontStyle=bold?FontStyle.Bold:FontStyle.Normal;
         g.horizontalOverflow=HorizontalWrapMode.Overflow;

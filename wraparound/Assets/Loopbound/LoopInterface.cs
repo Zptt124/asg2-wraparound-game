@@ -68,69 +68,301 @@ public sealed partial class Loopbound
         Text("Wraps",cx-32,y+18,108,16,Gray);
         Text("Resets",cx+78,y+18,108,16,Gray);
     }
+    // The title scene has a fixed safe area and a full-bleed city behind it.
+    int menuIndex;
+    Vector2 lastMenuPointer;
+    bool menuKeys;
+    static readonly string[] navLabels={"Start","Select","Demo","How to Play","Settings","Credits","Quit Game"};
+    static readonly Rect[] menuRects={
+        new Rect(60,420,408,84),new Rect(114,503,300,54),new Rect(114,562,300,54),
+        new Rect(57,680,160,49),new Rect(224,680,125,49),new Rect(359,680,118,49),
+        new Rect(1094,730,154,51)
+    };
+    static readonly string[] utilityNames={"Music","Sound","Display"};
+    static readonly string[] utilityIcons={"StationIcon0","StationIcon1","StationIcon2"};
+    static readonly string[] footerIcons={"StationIcon3","StationIcon4","StationIcon5","StationIcon6"};
+    Material pipIdle;
+    Vector2 gaze;
+    float idleClock, followUntil;
+    // Alternate planted feet. The shell follows their midpoint with a slight lag.
+    struct StepPose
+    {
+        public float rear,front,liftRear,liftFront,travel,roll,compression,swing;
+        public void Walk(float t,float start,float direction)
+        {
+            const float step=.36f, stride=108;
+            float phase=(t-start)/step;
+            for(int i=0;i<7;i++){
+                float u=Mathf.Clamp01(phase-i);
+                float reach=Mathf.SmoothStep(0,1,u)*(i==0||i==6?stride*.5f:stride)*direction;
+                float raise=58*Mathf.Sin(Mathf.PI*u);
+                if((i%2==0)==(direction>0)){front+=reach;liftFront+=raise;}
+                else {rear+=reach;liftRear+=raise;}
+                compression+=20*Beat(phase,i+1.07f,.37f)-8*Beat(phase,i+.54f,.39f);
+            }
+            float push=Beat(phase,-.2f,.7f);
+            compression+=22*push;
+            float moving=Mathf.SmoothStep(0,1,Mathf.Clamp01(phase+.5f))*
+                         Mathf.SmoothStep(0,1,Mathf.Clamp01(7.7f-phase));
+            roll+=direction*(.049f*moving-.034f*push-.03f*Beat(phase,7.36f,.54f));
+        }
+        public void Resolve(){
+            travel=(rear+front)*.5f;
+            swing=(front-rear)/54;
+            front-=travel;
+            rear-=travel;
+            roll+=.021f*swing;
+        }
+    }
+    static float Beat(float t,float center,float duration)
+    {
+        return Mathf.SmoothStep(1,0,Mathf.Abs(t-center)/duration);
+    }
+    void IdlePip(Rect bounds,float t,StepPose pose)
+    {
+        var image=Element<UnityEngine.UI.RawImage>(bounds);
+        image.texture=Art("Hero");
+        image.color=Color.white;
+        if(!pipIdle){
+            var shader=Resources.Load<Shader>("Loopbound/PipIdle");
+            if(!shader || !shader.isSupported)return;
+            pipIdle=new Material(shader);
+        }
+        image.material=pipIdle;
+        pipIdle.SetVector("_Feet",new Vector4(pose.rear,pose.liftRear,pose.front,pose.liftFront));
+        float blink=Mathf.Max(Mathf.Max(Beat(t,1.35f,.12f),Beat(t,4.6f,.11f)),
+            Mathf.Max(Beat(t,4.91f,.095f),Beat(t,8.1f,.13f)));
+        float peek=Beat(t,4.65f,1.05f)+Beat(t,8.55f,.91f);
+        float listen=Beat(t,3.4f,1.1f);
+        Vector2 aim=new Vector2(-16*peek+13*listen,5*peek-10*listen);
+        if((pointer-lastMenuPointer).sqrMagnitude>1 && bounds.Contains(pointer))
+            followUntil=Time.unscaledTime+.85f;
+        if(Time.unscaledTime<followUntil && bounds.Contains(pointer)){
+            Vector2 face=bounds.position+new Vector2(.69f*bounds.width,.41f*bounds.height);
+            aim=Vector2.ClampMagnitude((pointer-face)*.23f,16);
+        }
+        gaze=Vector2.Lerp(gaze,aim,1-Mathf.Exp(-14*Time.unscaledDeltaTime));
+        float flick=Beat(t,1.65f,.35f)+Beat(t,6.12f,.32f)+.52f*Beat(t,6.63f,.28f);
+        float spring=6+5*Mathf.Sin(t*Mathf.PI*6/9.6f)+pose.compression+16*peek-4*listen;
+        pipIdle.SetVector("_Pose",new Vector4(gaze.x,gaze.y,blink,.055f+.042f*Mathf.Sin(t*Mathf.PI*10/9.6f)+.25f*flick+.002f*(pose.liftFront+pose.liftRear)));
+        pipIdle.SetFloat("_Spring",spring);
+        pipIdle.SetVector("_Balance",new Vector4(pose.roll+.026f*listen-.027f*peek,pose.swing,0,0));
+    }
+    void OnDestroy()
+    {
+        if(pipIdle)Destroy(pipIdle);
+    }
+    void StationBackdrop()
+    {
+        float t=Time.unscaledTime;
+        float px=ox/scale+1,py=oy/scale+1;
+        Picture("Night",-px,-py,1280+2*px,818+2*py);
+        Picture("StationVeil",-px,-py,655+px,818+2*py);
+        Picture("StationFoot",-px,672,1280+2*px,146+py);
+        float foot=672+py*.64f;
+        float h=293;
+        float w=h*Art("Hero").width/Art("Hero").height;
+        float cx=830+px*.29f;
+        idleClock=(idleClock+Mathf.Min(.05f,Time.unscaledDeltaTime))%11.6f;
+        cx+=PipMenuRig.Offset(idleClock)*w/1254;
+        Picture("StationShadow",cx-152,foot-27,304,47);
+        Rect bounds=new Rect(cx-w/2,foot-h,w,h);
+        if((pointer-lastMenuPointer).sqrMagnitude>1 && bounds.Contains(pointer))
+            followUntil=Time.unscaledTime+.85f;
+        Vector2 aim=Time.unscaledTime<followUntil && bounds.Contains(pointer)
+            ? Vector2.ClampMagnitude((pointer-bounds.center)*.2f,17) : Vector2.zero;
+        Element<PipMenuRig>(bounds).Pose(idleClock,aim);
+        for(int i=0;i<26;i++){
+            float s=7+i%5*3;
+            ButtonLayer(Art("StationEmber"),new Rect(493+i*197%775+11*Mathf.Sin(t*.5f+i),
+                737-Mathf.Repeat(t*(6+i%9)+i*53,699),s,s),new Color(1,1,1,.52f+.36f*Mathf.Sin(t+i)));
+        }
+    }
+    void MenuKeys(bool enter)
+    {
+        int delta=Input.GetKeyDown(KeyCode.UpArrow)||Input.GetKeyDown(KeyCode.LeftArrow)?-1:
+            Input.GetKeyDown(KeyCode.DownArrow)||Input.GetKeyDown(KeyCode.RightArrow)||Input.GetKeyDown(KeyCode.Tab)?1:0;
+        if(delta!=0){
+            menuKeys=true;
+            menuIndex=(menuIndex+delta+menuRects.Length)%menuRects.Length;
+            sound.Fx("switch",.09f);
+        }
+        if(enter)ChooseMenu(menuKeys?menuIndex:0);
+    }
+    void ChooseMenu(int index)
+    {
+        sound.Fx("click",.16f);
+        switch(index){
+            case 0:Begin(1);break;
+            case 1:Show(ScreenMode.Select);break;
+            case 2:Begin(1,true);break;
+            case 3:Show(ScreenMode.Help);break;
+            case 4:Show(ScreenMode.Settings);break;
+            case 5:Show(ScreenMode.Credits);break;
+            case 6:Application.Quit();break;
+        }
+    }
+    float MenuGlow(string id,bool focused)
+    {
+        highlights.TryGetValue(id,out float a);
+        return highlights[id]=Mathf.MoveTowards(a,focused?1:0,Time.unscaledDeltaTime*8);
+    }
     void Home()
     {
-        Text("—   L U M A   C I T Y   —",40,149,420,16,Gold,true);
-        Picture("Title",10,159,480,130);
-        Text("T H E   L A S T   I N S P E C T O R",40,283,420,18,Gold,true);
-        Text("The Loop has failed. Luma sleeps.",30,343,440,20,Gray);
-        Text("Help Pip bring the city back to life.",30,375,440,20,Gray);
-        if(Button("Start Game",95,413,310,60,true))Begin(1);
-        if(Button("Level Select",95,483))Show(ScreenMode.Select);
-        if(Button("Watch Demo",95,553))Begin(1,true);
-        if(Button("How to Play",54,631,143,45,false,17,true))Show(ScreenMode.Help);
-        if(Button("Settings",198,631,105,45,false,17,true))Show(ScreenMode.Settings);
-        if(Button("Credits",307,631,97,45,false,17,true))Show(ScreenMode.Credits);
-        if(Button("Quit Game",1094,752,160,44,false,16,true))Application.Quit();
-        Text("P-01  /  Inspection Prototype",42,780,350,16,Gray,false,TextAnchor.MiddleLeft);
+        if((pointer-lastMenuPointer).sqrMagnitude>1)menuKeys=false;
+        lastMenuPointer=pointer;
+        Picture("StationCrest",14,30,500,365);
+        float phase=Time.unscaledTime*.72f;
+        float x=264+99*Mathf.Sin(phase),y=186-45*Mathf.Sin(2*phase);
+        Picture("StationSpark",x-25,y-25,50,50);
+        Text("The Loop has failed. Wake Luma City.",14,411,500,18,Gray);
+        Picture("StationDiamond",252,633,24,24);
+        Box(127,645,109,1,new Color(1,.8f,.5f,.4f));
+        Box(292,645,109,1,new Color(1,.8f,.5f,.4f));
+        for(int i=0;i<menuRects.Length;i++){
+            Rect r=menuRects[i];
+            if(!menuKeys&&r.Contains(pointer))menuIndex=i;
+            bool focus=menuKeys?menuIndex==i:r.Contains(pointer);
+            float glow=MenuGlow(navLabels[i],focus);
+            float press=pressValid&&r.Contains(pressPoint)&&r.Contains(pointer)?1:0;
+            float cy=r.center.y+press*2;
+            if(i==0){
+                float f=1+.035f*glow-.025f*press;
+                Picture("StationStart",264-204*f,cy-44*f,408*f,88*f);
+                ButtonLayer(Art("StationSpark"),new Rect(264-182*f-32,cy-32,64,64),new Color(1,1,1,.3f+glow*.7f));
+                ButtonLayer(Art("StationSpark"),new Rect(264+182*f-32,cy-32,64,64),new Color(1,1,1,.3f+glow*.7f));
+            }else if(i<3){
+                string art=i==1?"StationSelect":"StationDemo";
+                ButtonLayer(Art("StationFocus"),new Rect(84,cy-29,360,58),new Color(1,1,1,glow));
+                ButtonLayer(Art(art),new Rect(114,cy-27-glow*2,300,54),Color.Lerp(Color.white,Teal,glow));
+            }else{
+                Color c=Color.Lerp(Cream,Teal,glow);
+                ButtonLayer(Art(footerIcons[i-3]),new Rect(r.x,cy-23-glow*2,46,46),Color.Lerp(Color.white,Teal,glow));
+                Text(navLabels[i],r.x+43,cy-1-glow*2,r.width-43,18,c,true,TextAnchor.MiddleLeft);
+            }
+            if(Hit(r))ChooseMenu(i);
+        }
     }
+    void Utilities()
+    {
+        string tip="";
+        for(int i=0;i<3;i++){
+            float x=1082+i*63;
+            Rect r=new Rect(x-28,18,56,56);
+            bool hover=r.Contains(pointer);
+            float a=MenuGlow(utilityNames[i],hover);
+            bool off=i==0?sound.MusicOff:i==1&&sound.Muted;
+            if(hover)tip=i==0?(off?"Music on":"Music off"):i==1?(off?"Unmute":"Mute"):(Screen.fullScreen?"Windowed":"Full screen");
+            ButtonLayer(Art("StationSpark"),new Rect(x-41,5,82,82),new Color(1,1,1,a));
+            Picture(i==2&&Screen.fullScreen?"StationIcon7":utilityIcons[i],x-28-a,18-a,56+2*a,56+2*a);
+            ButtonLayer(Art("StationSlash"),r,new Color(1,1,1,off?1:0));
+            if(!Hit(r))continue;
+            sound.Fx("click",.16f);
+            if(i==0)sound.MusicOff=!sound.MusicOff;
+            else if(i==1)sound.Muted=!sound.Muted;
+            else Screen.fullScreen=!Screen.fullScreen;
+        }
+        Text(tip,1037,92,215,16,Cream,true);
+    }
+    // Use the same brass instrument pieces throughout the station screens.
+    void Instrument(string label,string heading,bool wide=false)
+    {
+        float dx=ox/scale+1, dy=oy/scale+1;
+        Box(-dx,-dy,1280+2*dx,818+2*dy,new Color(.008f,.052f,.082f,wide ? .83f : .66f));
+        if(!wide)Picture("RouteField",160,0,960,818);
+        float y=wide?72:117;
+        Text(label,0,y,1280,17,Gold,true);
+        Picture(heading,280,y+8,720,84);
+        Picture("RouteWings",340,y+81,600,62);
+        Picture("StationSpark",605,y+77,70,70);
+    }
+    bool Activate(Rect r)
+    {
+        if(!Hit(r))return false;
+        sound.Fx("click",.16f);
+        return true;
+    }
+    bool BrassAction(string asset,float x,float y,float size=1)
+    {
+        Rect r=new Rect(x-178*size,y-36*size,356*size,72*size);
+        float a=MenuGlow(asset,r.Contains(pointer));
+        float f=size*(1+.04f*a-(pressValid && r.Contains(pressPoint)&&r.Contains(pointer)?.045f:0));
+        Picture(asset,x-204*f,y-44*f,408*f,88*f);
+        for(int side=-1;side<=1;side+=2)
+            ButtonLayer(Art("StationSpark"),new Rect(x+side*182*f-36,y-36,72,72),
+                new Color(1,1,1,.25f+a*.75f));
+        return Activate(r);
+    }
+    bool Link(string label,float x,float y,float width=200)
+    {
+        var r=new Rect(x-width/2,y-24,width,48);
+        float a=MenuGlow(label,r.Contains(pointer));
+        ButtonLayer(Art("StationFocus"),new Rect(r.x-14,y-23,width+28,46),new Color(1,1,1,a));
+        Text(label,r.x,y-2*a,width,20,Color.Lerp(Cream,Teal,a),true);
+        return Activate(r);
+    }
+    static readonly string[] ports={"RoutePort1","RoutePort2","RoutePort3"};
+    static readonly string[] results={"RouteClear1","RouteClear2","RouteClear3"};
     void SelectLevel()
     {
-        Box(0,0,1280,818,new Color(.018f,.063f,.09f,.84f));
-        Text("—   R E P A I R    R O U T E   —",0,100,1280,17,Gold,true);
-        Text("Choose a Sector",0,157,1280,43,Cream,true);
-        for(int i=1;i<=3;i++){
-            int x=68+(i-1)*390;
-            Picture("Panel",x,226,364,391);
-            Picture(Scenes[i],x+14,240,336,189);
-            Text("0"+i+"    /    "+new[]{"CALIBRATE","CROSS","RECONNECT"}[i-1],x,452,364,15,Gold,true);
-            Text(Titles[i],x,491,364,26,Cream,true);
-            Text(Goals[i],x,532,364,16,Gray);
-            if(Button("Enter Sector  >",x+10,554,344,45,false,18,true))Begin(i);
+        Instrument("R E P A I R    R O U T E","RouteRoute",true);
+        Box(184,374,912,2,new Color(.91f,.70f,.44f,.55f));
+        for(int i=0;i<3;i++){
+            float x=244+396*i;
+            var r=new Rect(x-182,219,364,423);
+            float a=MenuGlow(ports[i],r.Contains(pointer));
+            float y=223-a*9;
+            Picture(ports[i],x-160,y,320,365);
+            ButtonLayer(Art("StationSpark"),new Rect(x-50,y-33,100,100),new Color(1,1,1,.33f+.67f*a));
+            Text(Goals[i+1],x-190,y+381,380,17,Color.Lerp(Gray,Teal,a));
+            if(Activate(r))Begin(i+1);
         }
-        if(Button(back==ScreenMode.Pause?"Back to Pause":"Main Menu",490,673))Show(back);
+        if(BrassAction(back==ScreenMode.Pause?"RouteToPause":"RouteMenu",640,695,.88f))Show(back);
+        Text("Press 1, 2 or 3 to enter a sector.",0,766,1280,16,Gray);
     }
     void PausePage()
     {
-        Panel("P-01    /    STANDBY","Game Paused",676,608);
-        Text("0"+sector+"   "+Titles[sector]+(demo?"   /   Demo":"   /   Manual"),0,270,1280,20,Gray);
-        Stats(640,350);
-        if(Button("Resume",410,426,460,60,true))Show(ScreenMode.Play);
-        if(Button("Restart Level",410,496,224))Retry();
-        if(Button("Level Select",646,496,224))Show(ScreenMode.Select);
-        if(Button("Settings",410,566,224))Show(ScreenMode.Settings);
-        if(Button("Main Menu",646,566,224))Load("MainMenu");
-        Text("A / D to move    ·    Space to jump    ·    Esc to resume",0,662,1280,16,Gray);
+        Instrument("P-01    /    STANDBY","RoutePause");
+        Text("0"+sector+"    /    "+Titles[sector]+(demo?"    /    Demo":""),0,287,1280,21,Teal,true);
+        Stats(640,373);
+        if(BrassAction("RouteResume",640,482))Show(ScreenMode.Play);
+        if(Link("Restart Level",533,562))Retry();
+        if(Link("Level Select",747,562))Show(ScreenMode.Select);
+        if(Link("Settings",533,617))Show(ScreenMode.Settings);
+        if(Link("Main Menu",747,617))Load("MainMenu");
+        Picture("StationDiamond",628,578,24,24);
+        Text("A / D to move    ·    Space to jump    ·    Esc to resume",0,695,1280,16,Gray);
     }
     void Slider(string name,ref float value,int y)
     {
-        Text(name,435,y,330,21,Cream,false,TextAnchor.MiddleLeft);
+        ReadSlider(name,ref value,new Rect(416,y+14,448,50));
+        Text(name,435,y,300,21,Cream,true,TextAnchor.MiddleLeft);
         Text(Mathf.RoundToInt(value*100)+"%",746,y,99,22,Gold,true,TextAnchor.MiddleRight);
-        Rect bar=new Rect(422,y+19,436,37);
-        ReadSlider(name,ref value,bar);
-        Box(435,y+33,410,7,new Color(.21f,.32f,.36f));Box(435,y+33,410*value,7,Teal);
-        Picture("Knob",421+410*value,y+22,28,28);
+        Picture("RouteGauge",415,y+12,450,50);
+        Box(435,y+40,Mathf.Max(.01f,410*value),4,Teal);
+        float x=435+410*value;
+        Picture("StationSpark",x-29,y+13,58,58);
+        Picture("RouteDial",x-20,y+22,40,40);
     }
     void Settings()
     {
-        Panel("P-01   /   AUDIO","Settings",620,580);
-        Box(407,267,466,203,Ink);
-        Slider("Background Music",ref sound.Music,303);
-        Slider("Sound Effects",ref sound.Effects,392);
-        if(Button("Test Sound",407,482,192,54,false,18))sound.Fx("confirmation",.25f);
-        if(Button("Reset Defaults",651,482,222,54,false,18,true)){sound.Music=.7f;sound.Effects=.8f;sound.Save();}
-        Text(sound.Muted?"All audio muted. Press M to unmute.":sound.MusicOff?"Music is off. Press B to turn it on.":"Changes apply immediately.",0,564,1280,17,Gray);
-        if(Button(back==ScreenMode.Pause?"Back to Pause":"Back to Menu",510,600,260,57,true))Show(back);
+        Instrument("P-01    /    AUDIO","RouteMix");
+        Slider("Background Music",ref sound.Music,298);
+        Slider("Sound Effects",ref sound.Effects,409);
+        if(Link("Test Sound",525,523))sound.Fx("confirmation",.25f);
+        if(Link("Reset Defaults",755,523)){sound.Music=.7f;sound.Effects=.8f;sound.Save();}
+        Picture("StationDiamond",628,511,24,24);
+        Text(sound.Muted?"All audio muted. Press M to unmute.":sound.MusicOff?"Music is off. Press B to turn it on.":"Changes apply immediately.",0,576,1280,17,Gray);
+        if(BrassAction(back==ScreenMode.Pause?"RouteToPause":"RouteMenu",640,660))Show(back);
+    }
+    void Restored()
+    {
+        Instrument("SECTOR    0"+sector+"    /    ONLINE",results[sector-1]);
+        Text(Titles[sector],0,297,1280,23,Teal,true);
+        Stats(640,389);
+        Text("Up next     /     "+Titles[sector+1],0,487,1280,19,Gray);
+        if(BrassAction(sector==3?"RouteEnding":"RouteNext",640,562))Load(next);
+        if(Link("Main Menu",640,647))Load("MainMenu");
     }
     string Hint()
     {
@@ -181,15 +413,16 @@ public sealed partial class Loopbound
     void Ending()
     {
         Text("—   L U M A   O N L I N E   —",20,149,460,17,Gold,true);
-        Text("Dawn Over Luma",15,215,470,43,Cream,true);
-        Text("The last link clicks into place.",15,279,470,20,Cream);
-        Text("The first tram crosses the viaduct.",15,312,470,20,Cream);
-        Text("“Welcome back, Pip.”",15,345,470,21,Cream,true);
+        Picture("RouteDawn",-44,166,588,69);
+        Picture("RouteWings",45,225,410,42);
+        Text("The last link clicks into place.",15,290,470,20,Cream);
+        Text("The first tram crosses the viaduct.",15,323,470,20,Cream);
+        Text("“Welcome back, Pip.”",15,356,470,21,Cream,true);
         Text(demo?"Demo complete":"Mission complete",15,404,470,17,Teal,true);
         Stats(250,482,true);
-        if(Button("Play Again",95,557,310,60,true))Begin(1);
-        if(Button("Main Menu",95,628))Load("MainMenu");
-        if(Button("Credits",95,700,310,44,false,17,true))Show(ScreenMode.Credits);
+        if(BrassAction("RouteAgain",250,587,.88f))Begin(1);
+        if(Link("Main Menu",250,658))Load("MainMenu");
+        if(Link("Credits",250,718))Show(ScreenMode.Credits);
     }
     void LateUpdate()
     {
@@ -197,7 +430,21 @@ public sealed partial class Loopbound
         ReadPointer();
         cursor=0;
         surface.localScale=Vector3.one*scale;
-        if(stage)Hud();else Town();
+        if(stage){
+            if(page==ScreenMode.Play)Hud();
+            else {Box(0,0,1280,49,Ink);Box(0,767,1280,51,Ink);}
+        }else if(page==ScreenMode.Menu)StationBackdrop();
+        else if(page==ScreenMode.Ending){
+            float px=ox/scale+1,py=oy/scale+1;
+            Picture("Dawn",-px,-py,1280+px*2,818+py*2);
+            Picture("StationVeil",-px,-py,732+px,818+py*2);
+            Picture("StationShadow",703,647,304,47);
+            IdlePip(new Rect(710,384,290,290),Time.unscaledTime%9.6f,new StepPose());
+        }else if(page==ScreenMode.Select || page==ScreenMode.Settings){
+            float px=ox/scale+1,py=oy/scale+1;
+            Picture("Night",-px,-py,1280+px*2,818+py*2);
+            Box(-px,-py,1280+px*2,818+py*2,new Color(0,.05f,.08f,.35f));
+        }else Town();
         switch(page){
             case ScreenMode.Menu:Home();break;
             case ScreenMode.Ending:Ending();break;
@@ -215,23 +462,17 @@ public sealed partial class Loopbound
                 if(Button("Main Menu",367,587,260))Show(ScreenMode.Menu);
                 if(Button("Start Game",653,587,260,60,true))Begin(1);
                 break;
-            case ScreenMode.Clear:
-                Panel("SECTOR   0"+sector+"   /   ONLINE",Repairs[sector],688,468);
-                Stats(640,383);
-                Text("Up next     "+Titles[sector+1],0,475,1280,21,Gold,true);
-                if(Button("Main Menu",376,532,250))Load("MainMenu");
-                if(Button(sector==3?"Ending":"Next Level",654,532,250,60,true))Load(next);
-                break;
+            case ScreenMode.Clear:Restored();break;
             case ScreenMode.Credits:
                 Panel("LOOPBOUND","Credits",940,736);
                 Credits();
                 if(Button("Back",513,685,254))Show(back);
                 break;
         }
-        if(page!=ScreenMode.Play){
-            if(Button(sound.MusicOff?"Music Off":"Music On",953,15,126,45,false,16))sound.MusicOff=!sound.MusicOff;
-            if(Button(sound.Muted?"Unmute":"Mute",1088,15,88,45,false,15))sound.Muted=!sound.Muted;
-            if(Button("Full",1185,15,74,45,false,15))Screen.fullScreen=!Screen.fullScreen;
+        if(page!=ScreenMode.Play) Utilities();
+        if(!stage && (page==ScreenMode.Menu||page==ScreenMode.Ending||page==ScreenMode.Settings||page==ScreenMode.Select)){
+            for(int i=cursor;i<pool.Count;i++)pool[i].enabled=false;
+            return;
         }
         float dx=ox/scale+1,dy=oy/scale+1;
         Box(-dx,-dy,dx,818+2*dy,Color.black);Box(1280,-dy,dx,818+2*dy,Color.black);

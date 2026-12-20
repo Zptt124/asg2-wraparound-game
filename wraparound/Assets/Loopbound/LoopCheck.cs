@@ -77,6 +77,8 @@ public sealed partial class Loopbound
         yield return new WaitForSecondsRealtime(.65f);
         if(sector==0){
             Capture("Menu");
+            yield return new WaitForSecondsRealtime(2.5f);
+            Capture("MenuIdle");
             yield return new WaitForSecondsRealtime(.25f);
             Show(ScreenMode.Select);yield return new WaitForSecondsRealtime(.25f);Capture("Select");
             yield return new WaitForSecondsRealtime(.25f);Show(ScreenMode.Menu);
@@ -130,7 +132,7 @@ public sealed partial class Loopbound
                 yield return new WaitForSecondsRealtime(3f);
                 if(loading || page!=ScreenMode.Clear)errors++;
                 Debug.Log("CHECK final results stayed open");
-                checkPointer=new Vector2(780,562);
+                checkPointer=new Vector2(640,562);
                 checkClick=true;
             }
         }
