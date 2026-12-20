@@ -10,6 +10,7 @@ using UnityEngine.SceneManagement;
 public static class Level01Builder
 {
     private static Sprite square;
+    private static PhysicsMaterial2D noStickMaterial;
     private static Transform room;
     private static Color cyan = new Color(.18f, .86f, .89f);
 
@@ -20,6 +21,19 @@ public static class Level01Builder
             throw new Exception("Use the team's exact Unity version: 2022.3.62f1.");
         square = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprites/PrototypeSquare.png");
         if (square == null) throw new Exception("Shared PrototypeSquare sprite missing.");
+        const string matPath = "Assets/Level01/Level01PlatformNoStick.physicsMaterial2D";
+        noStickMaterial = AssetDatabase.LoadAssetAtPath<PhysicsMaterial2D>(matPath);
+        if (noStickMaterial == null)
+        {
+            noStickMaterial = new PhysicsMaterial2D("Level01PlatformNoStick") { friction = 0f, bounciness = 0f };
+            AssetDatabase.CreateAsset(noStickMaterial, matPath);
+        }
+        else
+        {
+            noStickMaterial.friction = 0f;
+            noStickMaterial.bounciness = 0f;
+            EditorUtility.SetDirty(noStickMaterial);
+        }
         CreateScene(false);
         CreateScene(true);
         AssetDatabase.SaveAssets();
@@ -61,37 +75,37 @@ public static class Level01Builder
             Rect("Cyan work light", x, 11.04f, 1.2f, .065f, cyan, -13);
         }
 
-        // 11 standable platforms (1.6-screen vertical Calibration Room, 3 wraps W1-W3)
+        // 11 standable platforms (1.6-screen vertical Calibration Room, 3 flat wraps W1-W3)
         Platform("P01 Left ground",      -6.75f, -4.40f, 6.5f, .80f);
         Platform("P02 Right ground",      7.50f, -4.40f, 5.0f, .80f);
-        Platform("P03 Key platform",      3.10f, -2.79f, 3.2f, .28f);
-        Platform("P04 Mid-left step",    -1.60f, -1.44f, 3.0f, .28f);
-        Platform("P05 Left W2 launch",   -7.60f, -0.09f, 4.8f, .28f);
-        Platform("P06 Right W2 landing",  7.50f,  0.81f, 5.0f, .28f);
-        Platform("P07 Center step",       0.60f,  2.16f, 3.4f, .28f);
-        Platform("P08 Left W3 launch",   -6.70f,  3.51f, 6.6f, .28f);
-        Platform("P09 Right W3 landing",  7.60f,  4.41f, 4.8f, .28f);
-        Platform("P10 Scanner deck",      0.80f,  5.76f, 4.8f, .28f);
-        Platform("P11 Left exit deck",   -6.00f,  7.11f, 4.4f, .28f);
+        Platform("P03 Key platform",      3.10f, -2.74f, 3.2f, .28f);
+        Platform("P04 Mid-left step",    -1.60f, -1.34f, 3.0f, .28f);
+        Platform("P05 Left W2 launch",   -7.60f,  0.06f, 4.8f, .28f);
+        Platform("P06 Right W2 landing",  7.50f,  0.06f, 5.0f, .28f);
+        Platform("P07 Center step",       1.40f,  1.56f, 3.4f, .28f);
+        Platform("P08 Left W3 launch",   -6.40f,  3.06f, 7.2f, .28f);
+        Platform("P09 Right W3 landing",  7.60f,  3.06f, 4.8f, .28f);
+        Platform("P10 Scanner deck",      1.20f,  4.51f, 4.8f, .28f);
+        Platform("P11 Left exit deck",   -5.60f,  5.96f, 4.4f, .28f);
 
         // Wrap cues at W1, W2, W3 (named "Guide" so LoopStage keeps them visible)
         foreach (float x in new[]{-9.9f,9.9f})
         {
             for(int i=0;i<36;i++) Rect("Connected boundary dash",x,-3.8f+i*.43f,.035f,.23f,cyan,3);
             Arrow(x < 0 ? -9.55f : 9.55f, -3.35f, -1);
-            Arrow(x < 0 ? -9.55f : 9.55f,  0.70f, -1);
-            Arrow(x < 0 ? -9.55f : 9.55f,  4.30f, -1);
+            Arrow(x < 0 ? -9.55f : 9.55f,  0.85f, -1);
+            Arrow(x < 0 ? -9.55f : 9.55f,  3.85f, -1);
         }
         Label("CALIBRATION  /  01", -8.9f, 2.65f, .085f, new Color(.17f,.32f,.39f));
-        Label("KEY ACCESS", 2.0f, -1.85f, .045f, new Color(.86f,.67f,.3f));
-        Label("EXIT", -7.4f, 9.25f, .06f, cyan);
+        Label("KEY ACCESS", 2.0f, -1.80f, .045f, new Color(.86f,.67f,.3f));
+        Label("EXIT", -7.0f, 8.10f, .06f, cyan);
 
         // Shared LOOPBOUND hazard prefabs: H1 ElectrifiedFloor (Always), H2 SecurityScanner (AfterKey)
         var h1 = InstantiateHazard("ElectrifiedFloor", "H1 ElectrifiedFloor", new Vector2(-6.80f, -4.00f), new Vector3(0.91f, 1f, 1f));
         var h1Comp = h1.GetComponent<LoopHazard>();
         h1Comp.activation = LoopHazard.Power.Always;
 
-        var h2 = InstantiateHazard("SecurityScanner", "H2 SecurityScanner", new Vector2(0.60f, 5.90f), Vector3.one);
+        var h2 = InstantiateHazard("SecurityScanner", "H2 SecurityScanner", new Vector2(1.00f, 4.65f), Vector3.one);
         var h2Comp = h2.GetComponent<LoopHazard>();
         h2Comp.activation = LoopHazard.Power.AfterKey;
         h2Comp.safeDuration = 3.0f;
@@ -120,8 +134,8 @@ public static class Level01Builder
         serialized.FindProperty("nextSceneName").stringValue = demo ? "" : "Level02";
         serialized.FindProperty("player").objectReferenceValue = controller;
         serialized.ApplyModifiedPropertiesWithoutUndo();
-        Instantiate("LevelKey", new Vector2(3.10f,-1.95f));
-        Instantiate("LevelExit", new Vector2(-6.80f,8.13f));
+        Instantiate("LevelKey", new Vector2(3.10f,-1.90f));
+        Instantiate("LevelExit", new Vector2(-6.40f,6.98f));
         var feedback = new GameObject("Level 01 boundary and key feedback").AddComponent<Level01Feedback>();
         feedback.player=controller.GetComponent<Rigidbody2D>();feedback.level=level;
         feedback.boundaryMarks=room.GetComponentsInChildren<SpriteRenderer>()
@@ -190,7 +204,8 @@ public static class Level01Builder
     private static void Platform(string name,float x,float y,float width,float height)
     {
         var obj=Rect(name,x,y,width,height,new Color(.18f,.30f,.37f),0);
-        obj.AddComponent<BoxCollider2D>();
+        var collider=obj.AddComponent<BoxCollider2D>();
+        collider.sharedMaterial=noStickMaterial;
         Rect(name+" lit top",x,y+height/2-.035f,width,.07f,new Color(.48f,.65f,.69f),1);
         Rect(name+" lower trim",x,y-height/2+.045f,width,.06f,new Color(.075f,.14f,.18f),1);
         for(float tile=x-width/2+.8f;tile<x+width/2;tile+=1.1f)
