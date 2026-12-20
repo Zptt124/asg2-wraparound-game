@@ -22,6 +22,7 @@ public sealed class LoopHazard : MonoBehaviour
     public float phaseOffset;
     public Phase State { get; private set; }
 
+    private Material optics;
     private SpriteRenderer face;
     private BoxCollider2D zone;
     private LevelFlow flow;
@@ -35,6 +36,19 @@ public sealed class LoopHazard : MonoBehaviour
         face = GetComponent<SpriteRenderer>();
         zone = GetComponent<BoxCollider2D>();
         zone.isTrigger = true;
+        if(kind==Kind.SecurityScanner)optics=InstallOptics(face);
+    }
+
+    internal static Material InstallOptics(SpriteRenderer target)
+    {
+        var material=new Material(Resources.Load<Shader>("Loopbound/SoftBeam"));
+        target.sharedMaterial=material;
+        return material;
+    }
+
+    private void OnDestroy()
+    {
+        if(optics)Destroy(optics);
     }
 
     private void OnEnable()
@@ -98,8 +112,9 @@ public sealed class LoopHazard : MonoBehaviour
                 if (next == Phase.Warning) audioBus.Fx("error", .19f, 1.1f);
                 if (next == Phase.Active) audioBus.Fx("laserSmall", .16f, .85f);
             }
+            if(next!=State)optics.SetFloat("_Phase",(int)next);
             State = next;
-            face.sprite = frames[(int)next - 1];
+            face.sprite = frames[0];
             face.color = new Color(1,1,1,next == Phase.Warning ? .76f + .24f * Mathf.Sin(time * 27) : 1);
         }
         else

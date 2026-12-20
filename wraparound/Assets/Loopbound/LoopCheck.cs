@@ -157,7 +157,20 @@ public sealed partial class Loopbound
             bool collected=false,beam=false,core=false,upper=false,roof=false,exitDeck=false;
             int lastCheckpoint=0;
             bool middle=false, high=false;
+            var seen=new System.Collections.Generic.HashSet<string>();
+            var lights=report ? Array.FindAll(FindObjectsOfType<SpriteRenderer>(true),
+                r=>r.sharedMaterial && r.sharedMaterial.shader.name=="Loopbound/SoftBeam") : null;
+            if(report)Debug.Log("OPTICS sector="+sector+" count="+lights.Length);
             while(page==ScreenMode.Play){
+                if(report)foreach(var lamp in lights){
+                    if(!lamp.enabled || !lamp.gameObject.activeInHierarchy || lamp.color.a<.87f)continue;
+                    float y=view.WorldToViewportPoint(lamp.bounds.center).y;
+                    if(y<.14f || y>.86f)continue;
+                    int phase=(int)lamp.sharedMaterial.GetFloat("_Phase");
+                    if(phase<2)continue;
+                    string frame="Laser"+sector+"-"+lamp.name+"-"+phase;
+                    if(seen.Add(frame))Capture(frame);
+                }
                 if(report && !middle && elapsed>(sector==1?7.5f:sector==2?15f:21f)){middle=true;Capture("Middle"+sector);}
                 if(report && !high && elapsed>(sector==1?13f:sector==2?27f:44f)){high=true;Capture("High"+sector);}
                 if(stage.Checkpoint!=lastCheckpoint){

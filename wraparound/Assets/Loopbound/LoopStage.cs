@@ -23,7 +23,7 @@ internal sealed class LoopStage : MonoBehaviour
     sealed class Beam
     {
         public SpriteRenderer image;
-        public Sprite[] phases=new Sprite[3];
+        public Material optics;
         public System.Func<int> read;
         public int last;
     }
@@ -264,8 +264,7 @@ internal sealed class LoopStage : MonoBehaviour
         var box=src.GetComponent<BoxCollider2D>();
         float length=box.size.x*Mathf.Abs(src.transform.lossyScale.x);
         beam.image=Paint("Ray"+index+"_0",src.transform.TransformPoint(box.offset),48/u,length+32/u,7);
-        beam.phases[0]=beam.image.sprite;
-        for(int j=1;j<=2;j++)beam.phases[j]=Make("Ray"+index+"_"+j);
+        beam.optics=LoopHazard.InstallOptics(beam.image);
         beams.Add(beam);
     }
     void OnKey(bool found)
@@ -306,10 +305,10 @@ internal sealed class LoopStage : MonoBehaviour
             if(state!=b.last){
                 if(state==2)sound.Fx("error",.19f,1.1f);
                 if(state==3)sound.Fx("laserSmall",.16f,.85f);
+                b.optics.SetFloat("_Phase",state);
                 b.last=state;
             }
             b.image.enabled=state!=0;
-            b.image.sprite=b.phases[Mathf.Max(0,state-1)];
             b.image.color=new Color(1,1,1,state==2?.7f+.3f*Mathf.Sin(Time.time*27):1);
             if(state!=0)Phase=state;
         }
@@ -343,5 +342,8 @@ internal sealed class LoopStage : MonoBehaviour
             wall.transform.position=new Vector2(cp.x,cp.y+viewHeight*Mathf.Lerp(.086f,-.071f,progress));
         }
     }
-    void OnDestroy(){foreach(var sprite in owned)Destroy(sprite);}
+    void OnDestroy(){
+        foreach(var b in beams)Destroy(b.optics);
+        foreach(var sprite in owned)Destroy(sprite);
+    }
 }
