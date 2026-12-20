@@ -2,7 +2,7 @@ Shader "Loopbound/DepotSky"
 {
     Properties {
         [PerRendererData] _MainTex("Machinery",2D)="white"{}
-        _Dawn("Skyline",2D)="white"{}
+        _Heights("Unpowered tram depot",2D)="white"{}
         _Progress("Travel",Range(0,1))=0
     }
     SubShader {
@@ -13,7 +13,7 @@ Shader "Loopbound/DepotSky"
             #pragma vertex vert
             #pragma fragment frag
             #include "UnityCG.cginc"
-            sampler2D _MainTex, _Dawn;
+            sampler2D _MainTex, _Heights;
             float _Progress;
             struct Varyings {float4 pos:SV_POSITION;float2 uv:TEXCOORD0;};
             Varyings vert(appdata_base v){
@@ -41,11 +41,14 @@ Shader "Loopbound/DepotSky"
                 float fog=.53*mist(p)+.29*mist(p*2.3)+.18*mist(p*5.2);
                 h+=.13*(uv.x-.5)+.105*(fog-.5)+.024*sin(uv.x*19);
                 half3 iron=tex2D(_MainTex,uv).rgb*half3(.74,.75,.77);
-                half3 city=tex2D(_Dawn,float2(uv.x,.18+.81*uv.y)).rgb*half3(.69,.72,.76);
+                // Preserve the 16:9 tram panorama inside the overscanned camera rectangle.
+                float2 depotUV=(uv-.5)*1.14+.5;
+                depotUV.y-=.068*(_Progress-.4);
+                half3 depot=tex2D(_Heights,depotUV).rgb*half3(.62,.70,.76);
                 half3 steam=lerp(half3(.03,.052,.072),half3(.15,.18,.22),fog);
-                steam*=.33+.78*smoothstep(.19,.52,uv.x);
+                steam*=.76+.25*smoothstep(.10,.65,uv.x);
                 half3 col=lerp(iron,steam,smoothstep(-.14,0,h));
-                return half4(lerp(col,city,smoothstep(0,.13,h)),1);
+                return half4(lerp(col,depot,smoothstep(0,.13,h)),1);
             }
             ENDCG
         }

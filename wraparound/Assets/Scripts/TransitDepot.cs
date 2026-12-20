@@ -90,11 +90,11 @@ public sealed class TransitDepot : MonoBehaviour
 
     private void OnDestroy(){if(depotWall) Destroy(depotWall);}
 
-    public void SetScenery(SpriteRenderer back, Texture2D dawn)
+    public void SetScenery(SpriteRenderer back, Texture2D heights)
     {
         machinery = back.transform;
         depotWall = new Material(Resources.Load<Shader>("Loopbound/DepotSky"));
-        depotWall.SetTexture("_Dawn",dawn);
+        depotWall.SetTexture("_Heights",heights);
         back.sharedMaterial=depotWall;
 
         // Four leftward wrap beacons (W1..W4).
