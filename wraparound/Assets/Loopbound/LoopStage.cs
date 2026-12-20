@@ -74,6 +74,69 @@ internal sealed class LoopStage : MonoBehaviour
         }
     }
 
+    SpriteRenderer[] lamps, halos;
+    Sprite readyLamp, litLamp, spentLamp;
+    int lastStation;
+    float ignition;
+
+    void FitLamps(List<SpriteRenderer> decks)
+    {
+        readyLamp=Make("BeaconReady");
+        litLamp=Make("BeaconLit");
+        spentLamp=Make("BeaconSpent");
+        var bloom=Make("BeaconBloom");
+        lamps=new SpriteRenderer[CheckpointCount];
+        halos=new SpriteRenderer[lamps.Length];
+        for(int i=0;i<lamps.Length;i++){
+            Vector2 point=CheckpointPoint(i+1);
+            // Match the visible tread, including thin one-way decks. The lift starts below its return point.
+            SpriteRenderer mount=null;
+            float nearest=.28f;
+            if(lift && i==2)mount=liftPanel;
+            else foreach(var deck in decks){
+                if(deck==liftPanel || deck.transform.parent.name=="Shuttle")continue;
+                var b=deck.bounds;
+                if(point.x<b.min.x || point.x>b.max.x)continue;
+                float distance=Mathf.Abs(b.max.y-(point.y-.5f));
+                if(distance>=nearest)continue;
+                nearest=distance;
+                mount=deck;
+            }
+            if(!mount){Debug.LogError("Missing checkpoint deck "+(i+1));continue;}
+            var bounds=mount.bounds;
+            Vector2 center=new Vector2(point.x,bounds.max.y-Mathf.Min(.145f,bounds.extents.y+.025f));
+            lamps[i]=Mount(readyLamp,center,1.12f,3,mount.transform);
+            halos[i]=Mount(bloom,center,1.792f,4,mount.transform);
+        }
+    }
+
+    static SpriteRenderer Mount(Sprite sprite,Vector2 pos,float width,int order,Transform deck)
+    {
+        var part=new GameObject("Checkpoint lamp").AddComponent<SpriteRenderer>();
+        part.sprite=sprite;
+        part.sortingOrder=order;
+        part.transform.position=pos;
+        part.transform.localScale=Vector3.one*(width/sprite.bounds.size.x);
+        part.transform.SetParent(deck,true);
+        return part;
+    }
+
+    void UpdateLamps()
+    {
+        int current=Checkpoint;
+        if(lastStation!=current){lastStation=current;ignition=Time.time;}
+        for(int i=0;i<lamps.Length;i++){
+            if(!lamps[i])continue;
+            bool active=current==i+1;
+            lamps[i].enabled=i!=2 || !lift || lift.Powered;
+            lamps[i].sprite=active ? litLamp : current>i+1 ? spentLamp : readyLamp;
+            halos[i].enabled=active;
+            if(!active)continue;
+            float t=Time.time-ignition;
+            halos[i].color=new Color(1,1,1,.42f+.1f*Mathf.Sin(t*3f)+.5f*Mathf.Exp(-4*t));
+        }
+    }
+
     Sprite Make(string id)
     {
         Texture2D t=Loopbound.Art(id);
@@ -121,6 +184,7 @@ internal sealed class LoopStage : MonoBehaviour
             if(Tower)Tower.SetScenery(backdrop,Paint("Dawn",cam.transform.position,width,height*818f/720f*1.08f,-99));
             if(Depot)Depot.SetScenery(backdrop,Paint("Dawn",cam.transform.position,width,height*818f/720f*1.08f,-99));
         }
+        var decks=new List<SpriteRenderer>();
         foreach(var box in FindObjectsOfType<BoxCollider2D>(true))
         {
             if(box.gameObject.scene!=gameObject.scene)continue;
@@ -154,6 +218,7 @@ internal sealed class LoopStage : MonoBehaviour
                 size.y=.16f;
             }
             var r=Paint("Deck"+(n-1)+"_"+i,pos,size.x,size.y,2,box.transform);
+            decks.Add(r);
             if(i==9)liftPanel=r;
         }
         if(n==1)
@@ -189,6 +254,7 @@ internal sealed class LoopStage : MonoBehaviour
         pip=new GameObject("Pip").AddComponent<SpriteRenderer>();
         copy=new GameObject("Pip - wrap edge").AddComponent<SpriteRenderer>();
         pip.sortingOrder=copy.sortingOrder=12;
+        FitLamps(decks);
         flow.RecoverAtCheckpoint=Recover;
         flow.KeyStateChanged+=OnKey;
         flow.CompletionChanged+=OnReset;
@@ -220,6 +286,7 @@ internal sealed class LoopStage : MonoBehaviour
     void LateUpdate(){if(flow && Time.timeScale>0)Refresh();}
     void Refresh()
     {
+        UpdateLamps();
         if(flow.HasKey)open=Mathf.Min(1,open+Time.deltaTime/.42f);
         door.sprite=doors[Mathf.RoundToInt(Mathf.SmoothStep(0,6,open))];
         pickup.enabled=lift?!lift.Powered:!flow.HasKey;

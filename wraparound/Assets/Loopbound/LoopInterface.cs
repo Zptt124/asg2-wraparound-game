@@ -383,28 +383,6 @@ public sealed partial class Loopbound
         if(l.JumpWindow)return "Jump now! Release the movement keys.";
         return l.OnShuttle?"Release the movement keys and jump over the low beam.":"Ride the shuttle back to the lift on the left.";
     }
-    // Pin each label under its deck, leaving the landing and pickups unobstructed.
-    void CheckpointMarkers()
-    {
-        int current=stage.Checkpoint;
-        for(int id=1;id<=stage.CheckpointCount;id++){
-            if(sector==3 && ((id==3 && !stage.Lift.RailOpen && !stage.Lift.Returned)
-                || (id>3 && !stage.Lift.Returned)))continue;
-            Vector2 p=view.WorldToViewportPoint(stage.CheckpointPoint(id));
-            float x=Mathf.Round(p.x*1280), y=Mathf.Round(48+(1-p.y)*720+36);
-            if(y<50 || y>708)continue;
-            bool active=id==current;
-            Color rim=active ? Teal : id<current ? new Color32(120,149,153,255) : Gray;
-            Box(x-2,y,4,21,Ink);
-            Box(x-1,y,2,21,rim);
-            Box(x-11,y,22,4,rim);
-            Box(x-34,y+19,68,28,Ink);
-            Box(x-32,y+21,64,24,rim);
-            Box(x-30,y+23,60,20,active ? Teal : Ink);
-            Text("CP "+id,x-30,y+33,60,16,active ? Ink : rim,true);
-        }
-    }
-
     void Hud()
     {
         Box(0,0,1280,48,Ink);Box(0,768,1280,50,Ink);
@@ -423,9 +401,8 @@ public sealed partial class Loopbound
             }
         }
         int cp=stage.Checkpoint;
-        Text(cp==0?"Respawn: Start":"Respawn: CP "+cp,483,demo?14:23,314,18,cp==0?Cream:Teal,true);
+        Text(cp==0?"Respawn: Start":"Respawn: Checkpoint "+cp,483,demo?14:23,314,18,cp==0?Cream:Teal,true);
         if(demo)Text("DEMO  /  Move to take over",483,34,314,14,Gray,true);
-        CheckpointMarkers();
         if(page==ScreenMode.Play)Text("Wraps   "+stage.Wraps+"      Resets   "+stage.Resets+"       "+Clock(elapsed),808,23,368,18,Cream,true);
         Text("TASK   /   0"+sector,8,793,135,17,Gold,true);
         Text(flow.IsComplete?Repairs[sector]:Hint(),148,793,984,20,Cream,true);
@@ -479,7 +456,7 @@ public sealed partial class Loopbound
             case ScreenMode.Help:
                 Panel("FIELD MANUAL","How to Play",850);
                 Text("Cross either edge to appear at the same height on the other side.",0,319,1280,20,Gray);
-                Text("Teal CP marks your respawn point. R restarts the whole level.",0,351,1280,20,Gray);
+                Text("The glowing teal lamp marks your respawn point. R restarts the level.",0,351,1280,20,Gray);
                 Text("A / D     Move          Space     Jump          R     Restart          Esc     Pause",0,415,1280,20,Gold,true);
                 Text("Teal is safe. Amber warns you. A red beam sends you back.",0,476,1280,20,Gray);
                 Text("Release left and right before jumping on the return shuttle.",0,509,1280,20,Gray);
