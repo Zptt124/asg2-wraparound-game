@@ -253,7 +253,7 @@ public sealed class Level03Laser : MonoBehaviour
                 return;
             }
             Debug.Log("You were hit by a laser! Restarting level...", this);
-            level.RestartLevel();
+            level.ReturnToStart();
         }
     }
 }

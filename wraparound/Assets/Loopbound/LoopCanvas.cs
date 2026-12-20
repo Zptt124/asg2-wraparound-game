@@ -95,17 +95,11 @@ public sealed partial class Loopbound
     {
         // Rasterize interface labels at their final screen resolution, not 17px enlarged
         // by the layout transform. Snap the origin and keep the original hit areas.
-        bool title=page!=ScreenMode.Play;
-        float density=title?scale:1f;
-        Rect rect=new Rect(x,y-26,w,52);
-        if(title){
-            rect.x=(Mathf.Round(ox+x*scale)-ox)/scale;
-            rect.y=(Mathf.Round(oy+rect.y*scale)-oy)/scale;
-            rect.size=new Vector2(Mathf.Round(w*scale),Mathf.Round(52*scale));
-            size=Mathf.Max(1,Mathf.RoundToInt(size*scale));
-        }
+        Rect rect=new Rect((Mathf.Round(ox+x*scale)-ox)/scale,
+            (Mathf.Round(oy+(y-26)*scale)-oy)/scale,Mathf.Round(w*scale),Mathf.Round(52*scale));
+        size=Mathf.Max(1,Mathf.RoundToInt(size*scale));
         var g=Element<UnityEngine.UI.Text>(rect);
-        g.rectTransform.localScale=Vector3.one/density;
+        g.rectTransform.localScale=Vector3.one/scale;
         g.font=typeface;g.text=text;g.fontSize=size;g.color=color;
         g.alignment=align;g.fontStyle=bold?FontStyle.Bold:FontStyle.Normal;
         g.horizontalOverflow=HorizontalWrapMode.Overflow;
@@ -146,20 +140,44 @@ public sealed partial class Loopbound
         clicked=pressValid && Input.GetMouseButtonUp(0) && activeSlider==null;
         if(!Input.GetMouseButton(0))pressValid=false;
     }
-    float firstLine;
-    string[] lines;
+    int creditPage;
+    string[][] creditPages;
     void Credits()
     {
-        if(lines==null)lines=Resources.Load<TextAsset>("Loopbound/Credits").text.Replace("\r","").Split('\n');
-        float delta=-Input.mouseScrollDelta.y*3;
-        if(Input.GetKey(KeyCode.DownArrow))delta+=20*Time.unscaledDeltaTime;
-        if(Input.GetKey(KeyCode.UpArrow))delta-=20*Time.unscaledDeltaTime;
-        if(Button("Up",985,208,75,44,false,16))delta-=16;
-        if(Button("Down",985,589,75,44,false,16))delta+=16;
-        firstLine=Mathf.Clamp(firstLine+delta,0,Mathf.Max(0,lines.Length-18));
-        for(int i=0;i<18 && i+(int)firstLine<lines.Length;i++){
-            string line=lines[(int)firstLine+i];
-            Text(line,219,206+i*25,764,16,line.StartsWith("http")?Teal:Gray,false,TextAnchor.MiddleLeft);
+        Instrument("L O O P B O U N D    /    T H E   L A S T   I N S P E C T O R","RouteCredits",true);
+        if(creditPages==null){
+            var pages=new List<string[]>();
+            var rows=new List<string>();
+            var raw=Resources.Load<TextAsset>("Loopbound/Credits").text.Replace("\r","").Trim();
+            foreach(var block in raw.Split(new[]{"\n\n"},System.StringSplitOptions.RemoveEmptyEntries)){
+                var group=block.Trim().Split('\n');
+                if(rows.Count>0 && rows.Count+1+group.Length>15){
+                    pages.Add(rows.ToArray());rows.Clear();
+                }
+                if(rows.Count>0)rows.Add("");
+                rows.AddRange(group);
+            }
+            if(rows.Count>0)pages.Add(rows.ToArray());
+            creditPages=pages.ToArray();
         }
+        int last=creditPages.Length-1;
+        float scroll=Input.mouseScrollDelta.y;
+        bool prev=Link("Previous",430,653,158) || Input.GetKeyDown(KeyCode.LeftArrow) || Input.GetKeyDown(KeyCode.UpArrow) || scroll>0;
+        bool nextPage=Link("Next",850,653,158) || Input.GetKeyDown(KeyCode.RightArrow) || Input.GetKeyDown(KeyCode.DownArrow) || scroll<0;
+        if(prev)creditPage=creditPage==0?last:creditPage-1;
+        if(nextPage)creditPage=creditPage==last?0:creditPage+1;
+        Text((creditPage+1)+"    /    "+(last+1),560,653,160,18,Gold,true);
+        var pageRows=creditPages[creditPage];
+        float y=421-(pageRows.Length-1)*13;
+        for(int i=0;i<pageRows.Length;i++,y+=26){
+            string line=pageRows[i];
+            if(line.Length==0)continue;
+            bool title=i==0 || pageRows[i-1]=="" || line==line.ToUpperInvariant();
+            bool url=line.StartsWith("https://");
+            Text(line,125,y,1030,url?16:18,url?Teal:title?Gold:Cream,title);
+        }
+        if(back==ScreenMode.Ending){
+            if(Link("Back to Ending",640,736,250))Show(back);
+        }else if(BrassAction("RouteMenu",640,736,.86f))Show(back);
     }
 }

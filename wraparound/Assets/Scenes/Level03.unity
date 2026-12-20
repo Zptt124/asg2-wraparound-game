@@ -2577,9 +2577,9 @@ MonoBehaviour:
   - {fileID: 11042}
   - {fileID: 11052}
   - {fileID: 11062}
-  poweredCue: {fileID: 8300000, guid: 6525ccfdb5c54715b0f1179e7371877f, type: 3}
-  launchCue: {fileID: 8300000, guid: f6fccd5f646e4fba8834b11cc44e1ab2, type: 3}
-  recoverCue: {fileID: 8300000, guid: 9c4bee8f9db64fa7822e16e58fcb1348, type: 3}
+  poweredCue: {fileID: 8300000, guid: 1446fe05cd5a85547b18a714ebbaf6c6, type: 3}
+  launchCue: {fileID: 8300000, guid: 1e31203d7a2beec4ba4e2d2b6f6a2607, type: 3}
+  recoverCue: {fileID: 8300000, guid: 55d75bff296a4664db7cf744a38fef82, type: 3}
   exitLaser: {fileID: 80103}
   railLaser: {fileID: 80203}
 --- !u!1 &10190
@@ -12195,7 +12195,7 @@ PrefabInstance:
     - target: {fileID: 5003, guid: 62c425eb913e4cf4a27ba6de3c2d85ab, type: 3}
       propertyPath: hitClip
       value: 
-      objectReference: {fileID: 8300000, guid: c6baab1b02c4448cb8aa9839c61a905f, type: 3}
+      objectReference: {fileID: 8300000, guid: b17572cc8013058428add70039ea5e42, type: 3}
     - target: {fileID: 5003, guid: 62c425eb913e4cf4a27ba6de3c2d85ab, type: 3}
       propertyPath: warningClip
       value: 
@@ -12271,7 +12271,7 @@ PrefabInstance:
     - target: {fileID: 5003, guid: 62c425eb913e4cf4a27ba6de3c2d85ab, type: 3}
       propertyPath: hitClip
       value: 
-      objectReference: {fileID: 8300000, guid: c6baab1b02c4448cb8aa9839c61a905f, type: 3}
+      objectReference: {fileID: 8300000, guid: b17572cc8013058428add70039ea5e42, type: 3}
     - target: {fileID: 5003, guid: 62c425eb913e4cf4a27ba6de3c2d85ab, type: 3}
       propertyPath: warningClip
       value: 

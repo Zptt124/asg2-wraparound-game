@@ -235,7 +235,7 @@ public sealed class Laser : MonoBehaviour
             }
             else
             {
-                level.RestartLevel();
+                level.ReturnToStart();
             }
         }
     }

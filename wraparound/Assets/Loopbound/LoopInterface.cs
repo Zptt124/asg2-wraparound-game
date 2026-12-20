@@ -38,25 +38,6 @@ public sealed partial class Loopbound
         sound.Fx("click",.16f);
         return true;
     }
-    void Town()
-    {
-        bool dawn=sector==4;
-        Picture(dawn?"Dawn":"Night",0,0,1280,818);
-        var hero=Art("Hero");
-        Picture("Hero",692,407+Mathf.Sin(Time.unscaledTime*1.6f)*3,265f*hero.width/hero.height,265);
-        for(int i=0;i<28;i++){
-            float a=.35f+.3f*Mathf.Sin(Time.unscaledTime+i);
-            Box(520+i*179%749,740-Mathf.Repeat(Time.unscaledTime*(9+i%7)+i*59,680),3,3,new Color(1,.83f,.47f,a));
-        }
-    }
-    void Panel(string eyebrow,string title,float width=620,float height=540)
-    {
-        Box(0,0,1280,818,new Color(.015f,.06f,.09f,.82f));
-        float top=409-height/2;
-        Picture("Panel",640-width/2,top,width,height);
-        Text("—   "+eyebrow+"   —",0,top+53,1280,16,Gold,true);
-        Text(title,0,top+106,1280,39,Cream,true);
-    }
     static string Clock(float t)=>$"{(int)t/60:00}:{(int)t%60:00}.{(int)(t*100)%100:00}";
     void Stats(float cx,float y,bool final=false)
     {
@@ -315,10 +296,42 @@ public sealed partial class Loopbound
             Picture(ports[i],x-160,y,320,365);
             ButtonLayer(Art("StationSpark"),new Rect(x-50,y-33,100,100),new Color(1,1,1,.33f+.67f*a));
             Text(Goals[i+1],x-190,y+381,380,17,Color.Lerp(Gray,Teal,a));
+            if(PlayerPrefs.GetInt("Loopbound.Cleared."+(i+1),0)==1)
+                Text("Cleared",x-95,y+411,190,17,Teal,true);
             if(Activate(r))Begin(i+1);
         }
         if(BrassAction(back==ScreenMode.Pause?"RouteToPause":"RouteMenu",640,695,.88f))Show(back);
         Text("Press 1, 2 or 3 to enter a sector.",0,766,1280,16,Gray);
+    }
+    static readonly string[] keys={"A / D / Arrows","Space / W / Up","R","Esc / P"};
+    static readonly string[] actions={"Move","Jump","Restart","Pause / Resume"};
+    void Controls(float y)
+    {
+        for(int i=0;i<4;i++){
+            float x=220+210*i;
+            if(i>0)Picture("StationDiamond",x-9,y+7,18,18);
+            Text(keys[i],x,y,210,19,Gold,true);
+            Text(actions[i],x,y+32,210,17,Cream);
+        }
+    }
+    void HelpPage()
+    {
+        Instrument("F I E L D    M A N U A L","RouteHelp",true);
+        Controls(251);
+        Box(238,336,804,1,new Color(.92f,.74f,.42f,.5f));
+        Tip("Wrap","Cross either edge to reappear at the same height.",385);
+        Tip("Checkpoints","The glowing teal lamp marks your respawn point.",435);
+        Tip("Hazards","Teal is safe. Amber warns you. Avoid red beams.",485);
+        Tip("Shuttle","Release left and right before jumping on the way back.",535);
+        Text("B   Music       /       M   Mute all sound",0,600,1280,17,Gray);
+        if(BrassAction("StationStart",640,680,.88f))Begin(1);
+        if(Link("Main Menu",640,758))Show(ScreenMode.Menu);
+    }
+    void Tip(string title,string description,float y)
+    {
+        Picture("StationDiamond",247,y-11,22,22);
+        Text(title,289,y,170,19,Teal,true,TextAnchor.MiddleLeft);
+        Text(description,460,y,610,20,Cream,false,TextAnchor.MiddleLeft);
     }
     void PausePage()
     {
@@ -331,7 +344,9 @@ public sealed partial class Loopbound
         if(Link("Settings",533,617))Show(ScreenMode.Settings);
         if(Link("Main Menu",747,617))Load("MainMenu");
         Picture("StationDiamond",628,578,24,24);
-        Text("A / D to move    ·    Space to jump    ·    Esc to resume",0,695,1280,16,Gray);
+        Box(206,653,868,90,new Color(.012f,.06f,.09f,.72f));
+        Box(206,653,868,1,new Color(.92f,.74f,.42f,.44f));
+        Controls(681);
     }
     void Slider(string name,ref float value,int y)
     {
@@ -406,7 +421,7 @@ public sealed partial class Loopbound
         if(page==ScreenMode.Play)Text("Wraps   "+stage.Wraps+"      Resets   "+stage.Resets+"       "+Clock(elapsed),808,23,368,18,Cream,true);
         Text("TASK   /   0"+sector,8,793,135,17,Gold,true);
         Text(flow.IsComplete?Repairs[sector]:Hint(),148,793,984,20,Cream,true);
-        Text("ESC   Pause",1137,793,138,16,Gray);
+        Text("Esc / P   Pause",1137,793,138,16,Gray);
         if(page==ScreenMode.Play&&Button("II",1208,2,54,44))Pause();
         if((Application.isMobilePlatform||Input.touchCount>0)&&page==ScreenMode.Play){
             Text("<         >",15,710,240,38,Cream,true);Text("Jump",1110,710,164,24,Cream,true);
@@ -442,37 +457,23 @@ public sealed partial class Loopbound
             Picture("StationVeil",-px,-py,732+px,818+py*2);
             Picture("StationShadow",703,647,304,47);
             IdlePip(new Rect(710,384,290,290),Time.unscaledTime%9.6f,new StepPose());
-        }else if(page==ScreenMode.Select || page==ScreenMode.Settings){
+        }else if(page==ScreenMode.Select || page==ScreenMode.Settings || page==ScreenMode.Help || page==ScreenMode.Credits){
             float px=ox/scale+1,py=oy/scale+1;
             Picture("Night",-px,-py,1280+px*2,818+py*2);
             Box(-px,-py,1280+px*2,818+py*2,new Color(0,.05f,.08f,.35f));
-        }else Town();
+        }
         switch(page){
             case ScreenMode.Menu:Home();break;
             case ScreenMode.Ending:Ending();break;
             case ScreenMode.Pause:PausePage();break;
             case ScreenMode.Settings:Settings();break;
             case ScreenMode.Select:SelectLevel();break;
-            case ScreenMode.Help:
-                Panel("FIELD MANUAL","How to Play",850);
-                Text("Cross either edge to appear at the same height on the other side.",0,319,1280,20,Gray);
-                Text("The glowing teal lamp marks your respawn point. R restarts the level.",0,351,1280,20,Gray);
-                Text("A / D     Move          Space     Jump          R     Restart          Esc     Pause",0,415,1280,20,Gold,true);
-                Text("Teal is safe. Amber warns you. A red beam sends you back.",0,476,1280,20,Gray);
-                Text("Release left and right before jumping on the return shuttle.",0,509,1280,20,Gray);
-                Text("B   Toggle music       /       M   Toggle all sound",0,549,1280,17,Teal);
-                if(Button("Main Menu",367,587,260))Show(ScreenMode.Menu);
-                if(Button("Start Game",653,587,260,60,true))Begin(1);
-                break;
+            case ScreenMode.Help:HelpPage();break;
             case ScreenMode.Clear:Restored();break;
-            case ScreenMode.Credits:
-                Panel("LOOPBOUND","Credits",940,736);
-                Credits();
-                if(Button("Back",513,685,254))Show(back);
-                break;
+            case ScreenMode.Credits:Credits();break;
         }
         if(page!=ScreenMode.Play) Utilities();
-        if(!stage && (page==ScreenMode.Menu||page==ScreenMode.Ending||page==ScreenMode.Settings||page==ScreenMode.Select)){
+        if(!stage){
             for(int i=cursor;i<pool.Count;i++)pool[i].enabled=false;
             return;
         }

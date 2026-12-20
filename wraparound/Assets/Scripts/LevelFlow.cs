@@ -83,7 +83,11 @@ public sealed class LevelFlow : MonoBehaviour
         else RestartLevel();
     }
 
-    public void RestartLevel()
+    public event Action Restarted;
+    public void RestartLevel() => ResetLevel(true);
+    internal void ReturnToStart() => ResetLevel(false);
+
+    private void ResetLevel(bool manual)
     {
         if (loadingNextScene)
             return;
@@ -97,5 +101,6 @@ public sealed class LevelFlow : MonoBehaviour
 
         KeyStateChanged?.Invoke(false);
         CompletionChanged?.Invoke(false);
+        if (manual) Restarted?.Invoke();
     }
 }

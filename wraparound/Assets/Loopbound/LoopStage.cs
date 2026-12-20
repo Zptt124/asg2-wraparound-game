@@ -31,6 +31,7 @@ internal sealed class LoopStage : MonoBehaviour
     LoopAudio sound;
     Rigidbody2D body;
     Camera viewCam;
+    SpriteRenderer wall;
     SpriteRenderer pip, copy, door, pickup, coreB, liftPanel;
     Level03PowerLift lift;
     float open, width, viewHeight, camMinY, camMaxY, camTargetY, lastX, previousY, land, run, bob;
@@ -51,7 +52,7 @@ internal sealed class LoopStage : MonoBehaviour
 
     void Recover()
     {
-        if(Checkpoint==0){flow.RestartLevel();return;}
+        if(Checkpoint==0){flow.ReturnToStart();return;}
         if(lift){lift.RecoverFromHazard();return;}
         if(Depot){Depot.RecoverFromHazard();return;}
         body.GetComponent<PlayerController2D>().ClearJumpState();
@@ -182,7 +183,7 @@ internal sealed class LoopStage : MonoBehaviour
             var backdrop=Paint("Level0"+n,cam.transform.position,width*stretch,height*stretch,-100);
             backdrop.color=new Color(.74f,.75f,.77f);
             if(Tower)Tower.SetScenery(backdrop,Paint("Dawn",cam.transform.position,width,height*818f/720f*1.08f,-99));
-            if(Depot)Depot.SetScenery(backdrop,Paint("Dawn",cam.transform.position,width,height*818f/720f*1.08f,-99));
+            if(Depot)Depot.SetScenery(backdrop,Loopbound.Art("Dawn"));
         }
         var decks=new List<SpriteRenderer>();
         foreach(var box in FindObjectsOfType<BoxCollider2D>(true))
@@ -227,13 +228,9 @@ internal sealed class LoopStage : MonoBehaviour
                 highestY=Mathf.Max(highestY,exit.transform.position.y+4.25f);
             camMaxY=Mathf.Max(camMinY,highestY-height*.5f);
             camTargetY=camMinY;
-            int tiles=Mathf.Max(1,Mathf.CeilToInt((camMaxY-camMinY+height)/height));
-            for(int t=0;t<tiles;t++)
-            {
-                var bg=Paint("Level0"+n,new Vector2(cam.transform.position.x,camMinY+t*height),width,height,-100);
-                bg.color=new Color(.74f,.75f,.77f);
-                bg.flipY=(t%2)==1;
-            }
+            // A single upright wall pans within its overscan as the camera climbs.
+            wall=Paint("Level01",cam.transform.position,width*1.19f,height*1.19f,-100);
+            wall.color=new Color(.74f,.75f,.77f);
         }
         door=Paint("Door0",doorCenter,1.32f,1.57f,4);
         doors[0]=door.sprite;
@@ -258,6 +255,7 @@ internal sealed class LoopStage : MonoBehaviour
         flow.RecoverAtCheckpoint=Recover;
         flow.KeyStateChanged+=OnKey;
         flow.CompletionChanged+=OnReset;
+        flow.Restarted+=ClearStats;
         Refresh();
     }
     void AddBeam(Component src,int index,float u,System.Func<int> read)
@@ -275,6 +273,7 @@ internal sealed class LoopStage : MonoBehaviour
         if(!found){open=0;return;}
         sound.Fx("glass",.35f,1.2f);sound.Fx("doorOpen",.14f,1.25f);
     }
+    void ClearStats(){Wraps=Resets=recovered=0;}
     void OnReset(bool complete)
     {
         if(complete)return;
@@ -340,6 +339,8 @@ internal sealed class LoopStage : MonoBehaviour
             var cp=viewCam.transform.position;
             cp.y=Mathf.Lerp(cp.y,camTargetY,1f-Mathf.Exp(-7.5f*Time.deltaTime));
             viewCam.transform.position=cp;
+            float progress=Mathf.InverseLerp(camMinY,camMaxY,cp.y);
+            wall.transform.position=new Vector2(cp.x,cp.y+viewHeight*Mathf.Lerp(.086f,-.071f,progress));
         }
     }
     void OnDestroy(){foreach(var sprite in owned)Destroy(sprite);}

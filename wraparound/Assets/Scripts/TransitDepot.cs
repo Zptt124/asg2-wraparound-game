@@ -16,8 +16,7 @@ public sealed class TransitDepot : MonoBehaviour
     private Rigidbody2D pip;
     private Sprite square;
     private Transform machinery;
-    private Transform skyline;
-    private SpriteRenderer sky;
+    private Material depotWall;
 
     private LoopHazard h2Scanner;
     private Laser h4Laser;
@@ -89,11 +88,14 @@ public sealed class TransitDepot : MonoBehaviour
         return true;
     }
 
-    public void SetScenery(SpriteRenderer back, SpriteRenderer dawn)
+    private void OnDestroy(){if(depotWall) Destroy(depotWall);}
+
+    public void SetScenery(SpriteRenderer back, Texture2D dawn)
     {
         machinery = back.transform;
-        skyline = dawn.transform;
-        sky = dawn;
+        depotWall = new Material(Resources.Load<Shader>("Loopbound/DepotSky"));
+        depotWall.SetTexture("_Dawn",dawn);
+        back.sharedMaterial=depotWall;
 
         // Four leftward wrap beacons (W1..W4).
         CreateWrapChevron(-8.42f, -4.20f, -1);
@@ -171,7 +173,7 @@ public sealed class TransitDepot : MonoBehaviour
         if (!HasCheckpoint)
         {
             if (flow != null)
-                flow.RestartLevel();
+                flow.ReturnToStart();
             return;
         }
 
@@ -293,8 +295,8 @@ public sealed class TransitDepot : MonoBehaviour
 
         float progress = Mathf.InverseLerp(CamMinY, CamMaxY, pos.y);
         machinery.position = new Vector3(0f, pos.y + 0.85f - 1.70f * progress, 0f);
-        skyline.position = new Vector3(0f, pos.y + 0.70f - 1.40f * progress, 0f);
-        sky.color = new Color(0.79f, 0.80f, 0.82f, 0.72f * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(2.0f, CamMaxY, pos.y)));
+        depotWall.SetFloat("_Progress",progress);
+
     }
 
     private void CreateWrapChevron(float x, float y, int direction)

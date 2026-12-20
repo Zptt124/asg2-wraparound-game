@@ -7,7 +7,7 @@ public sealed class PipMenuRig : MaskableGraphic
 {
     const float Pitch = .12f, Step = .36f, Distance = 113f, Half = 5.8f;
     const int Steps = 8;
-    Transform root, pelvis, spine, shell, face, pack, aerial, vane, tag;
+    Transform root, pelvis, spine, shell, face, pack, aerial, vane, receiver;
     sealed class Side
     {
         public Transform hip,knee,ankle,sole,toe,shoulder,elbow,wrist,thumb,finger,eye,target;
@@ -55,7 +55,7 @@ public sealed class PipMenuRig : MaskableGraphic
         pack=Bone(shell,"Magnet",0,-350,-397);
         aerial=Bone(shell,"Antenna",-102,-624,18);
         vane=Bone(aerial,"Signal vane",0,-96);
-        tag=Bone(shell,"Receiver",125,-620,50);
+        receiver=Bone(shell,"Receiver",125,-620,50);
         BindSide(left,-1);BindSide(right,1);
     }
     static float Ease(float x)=>Mathf.SmoothStep(0,1,Mathf.Clamp01(x));
@@ -103,7 +103,7 @@ public sealed class PipMenuRig : MaskableGraphic
         pulse=Mathf.Sin(time*2*Mathf.PI/Half*3);
         aerial.localRotation=Quaternion.Euler(0,0,dir*9*Beat(t-3.97f,.26f)+5*load);
         vane.localRotation=Quaternion.Euler(0,0,26*facing+8*sway+6*pulse);
-        tag.localRotation=Quaternion.Euler(0,0,-6*load+8*pulse);
+        receiver.localRotation=Quaternion.Euler(0,0,-6*load+8*pulse);
         pack.localRotation=Quaternion.Euler(0,0,-4*sway);
         inverse=transform.worldToLocalMatrix;
         Solve(left,-1,phase,travel,t,dir);
@@ -292,8 +292,8 @@ public sealed class PipMenuRig : MaskableGraphic
         float angle=(aerial.localEulerAngles.z+vane.localEulerAngles.z)*Mathf.Deg2Rad-.61f;
         Patch(b+Rot(V(82,-80),angle),252,207,angle,651,0,252,207);
         Rivet(b,33);Rivet(a,31);
-        var c=Project(tag);
-        float turn=tag.localEulerAngles.z*Mathf.Deg2Rad+facing*.74f-.54f;
+        var c=Project(receiver);
+        float turn=receiver.localEulerAngles.z*Mathf.Deg2Rad+facing*.74f-.54f;
         Patch(c+Rot(V(77,1),turn),232,76,turn,862,213,232,76);
         Rivet(c,29);
     }

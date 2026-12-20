@@ -51,13 +51,18 @@ public sealed class PlayerController2D : MonoBehaviour
         if (moveInput != 0f && playerVisual != null)
             playerVisual.flipX = moveInput < 0f;
 
-        if (Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.W))
+        if (Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.W) || Input.GetKeyDown(KeyCode.UpArrow))
             QueueJump();
         restartQueued |= Input.GetKeyDown(KeyCode.R);
     }
 
     // The optional demo feeds the same input queue as keyboard play.
     public System.Func<Vector2> DemoInput;
+    internal void ApplyMovement(Vector2 input)
+    {
+        moveInput = input.x;
+        if (input.y > 0f) QueueJump();
+    }
     public void QueueJump() => jumpRemaining = JumpBuffer;
 
     public void ClearJumpState()
@@ -70,9 +75,7 @@ public sealed class PlayerController2D : MonoBehaviour
     {
         if (DemoInput != null)
         {
-            Vector2 step = DemoInput();
-            moveInput = step.x;
-            if (step.y > 0f) QueueJump();
+            ApplyMovement(DemoInput());
         }
         else if (TouchDirection != 0f) moveInput = TouchDirection;
 

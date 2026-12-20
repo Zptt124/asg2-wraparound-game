@@ -6,7 +6,7 @@ using UnityEngine;
 // Optional Windows player smoke test. Only runs when explicitly requested.
 public sealed partial class Loopbound
 {
-    static bool checking, returningFromEnding;
+    static bool checking, returningFromEnding, report;
     static int recoveryTarget;
     Vector2 checkPointer=new Vector2(-100,-100);
     bool checkClick;
@@ -27,7 +27,8 @@ public sealed partial class Loopbound
         if(sector==0 && Array.IndexOf(Environment.GetCommandLineArgs(),"-loopbound-check")>=0){
             checking=true;returningFromEnding=false;
             recoveryTarget=Array.IndexOf(Environment.GetCommandLineArgs(),"-check-respawns")>=0?1:0;
-            Captures=Path.GetFullPath("LoopboundChecks");
+            report=recoveryTarget==0 && Array.IndexOf(Environment.GetCommandLineArgs(),"-report-frames")>=0;
+            Captures=Path.GetFullPath(report?"ReportFrames":"LoopboundChecks");
             Application.targetFrameRate=60;
             started=Time.realtimeSinceStartup;
             Application.runInBackground=true;
@@ -48,7 +49,8 @@ public sealed partial class Loopbound
         var output=RenderTexture.GetTemporary(Screen.width,Screen.height,24);
         RenderTexture world=null;
         if(stage){
-            world=RenderTexture.GetTemporary(1280,720,24);
+            int unit=Mathf.Max(80,Mathf.CeilToInt(scale*80));
+            world=RenderTexture.GetTemporary(16*unit,9*unit,24);
             view.targetTexture=world;
             view.rect=new Rect(0,0,1,1);
             view.aspect=16f/9;
@@ -84,12 +86,16 @@ public sealed partial class Loopbound
         while(stage.Checkpoint!=recoveryTarget && page==ScreenMode.Play)yield return null;
         if(stage.Checkpoint!=recoveryTarget){Debug.LogError("Skipped CP "+recoveryTarget);Application.Quit(2);yield break;}
         var expected=stage.CheckpointPoint(recoveryTarget);
+        float beforeHit=elapsed;
         flow.RecoverFromHazard();
+        if(elapsed!=beforeHit)Debug.LogError("Damage cleared timer");
         Debug.Log("RECOVERY level="+sector+" CP="+recoveryTarget+" actual="+body.position+" target="+expected);
         if(stage.Checkpoint!=recoveryTarget || Vector2.Distance(body.position,expected)>.01f)
             Debug.LogError("Wrong checkpoint recovery");
-        flow.RestartLevel();
-        if(stage.Checkpoint!=0 || flow.HasKey)Debug.LogError("Restart retained checkpoint");
+        if(recoveryTarget==1){Pause();Retry();}else flow.RestartLevel();
+        if(stage.Checkpoint!=0 || flow.HasKey || elapsed!=0 || stage.Resets!=0 || stage.Wraps!=0)
+            Debug.LogError("Restart retained progress or statistics");
+        Debug.Log("RESTART "+(recoveryTarget==1?"Pause":"LevelFlow")+" sector="+sector+" time="+elapsed+" wraps="+stage.Wraps+" resets="+stage.Resets);
         if(++recoveryTarget>stage.CheckpointCount){
             recoveryTarget=1;
             if(sector==3){Debug.Log("RECOVERY FINISHED errors="+errors);Application.Quit(errors==0?0:3);yield break;}
@@ -109,7 +115,17 @@ public sealed partial class Loopbound
             yield return new WaitForSecondsRealtime(.25f);Show(ScreenMode.Menu);
             Show(ScreenMode.Settings);yield return new WaitForSecondsRealtime(.3f);Capture("Settings");
             yield return new WaitForSecondsRealtime(.3f);Show(ScreenMode.Menu);
-            Begin(1,true);
+            if(report){
+                Show(ScreenMode.Help);yield return new WaitForSecondsRealtime(.35f);Capture("Help");
+                yield return new WaitForSecondsRealtime(.3f);Show(ScreenMode.Menu);Show(ScreenMode.Credits);
+                yield return new WaitForSecondsRealtime(.4f);
+                for(int i=0;i<creditPages.Length;i++){
+                    creditPage=i;yield return null;Capture("Credits"+(i+1));
+                    yield return new WaitForSecondsRealtime(.3f);
+                }
+                Show(ScreenMode.Menu);
+            }
+            Begin(1,!report);
         }else if(sector==4){
             Capture("Ending");
             checkPointer=new Vector2(250,587);
@@ -127,6 +143,8 @@ public sealed partial class Loopbound
             Debug.LogError("CHECK Main Menu click failed");
             Application.Quit(2);
         }else{
+            if(report && (demo || player.DemoInput!=null))Debug.LogError("Unexpected demo mode");
+            Debug.Log("MODE "+sector+" demo="+demo+" demoInput="+(player.DemoInput!=null));
             Capture(Scenes[sector]);
             if(sector==1){
                 yield return new WaitForSecondsRealtime(.3f);Pause();
@@ -138,7 +156,10 @@ public sealed partial class Loopbound
             }
             bool collected=false,beam=false,core=false,upper=false,roof=false,exitDeck=false;
             int lastCheckpoint=0;
+            bool middle=false, high=false;
             while(page==ScreenMode.Play){
+                if(report && !middle && elapsed>(sector==1?7.5f:sector==2?15f:21f)){middle=true;Capture("Middle"+sector);}
+                if(report && !high && elapsed>(sector==1?13f:sector==2?27f:44f)){high=true;Capture("High"+sector);}
                 if(stage.Checkpoint!=lastCheckpoint){
                     lastCheckpoint=stage.Checkpoint;
                     Capture("Level"+sector+"-CP"+lastCheckpoint);
@@ -161,7 +182,11 @@ public sealed partial class Loopbound
                 Debug.Log("CHECK sector="+sector+" time="+elapsed+" wraps="+stage.Wraps+" resets="+stage.Resets);
                 Capture("Clear"+sector);
             }
-            if(sector==3 && page==ScreenMode.Clear){
+            if(report && page==ScreenMode.Clear){
+                yield return new WaitForSecondsRealtime(.6f);
+                Debug.Log("CHECK Enter sector="+sector);
+                AdvanceClear(true);
+            }else if(sector==3 && page==ScreenMode.Clear){
                 yield return new WaitForSecondsRealtime(3f);
                 if(loading || page!=ScreenMode.Clear)errors++;
                 Debug.Log("CHECK final results stayed open");
@@ -175,7 +200,7 @@ public sealed partial class Loopbound
         if(!checking)return;
         AudioListener.GetOutputData(Samples,0);
         foreach(float f in Samples)peak=Mathf.Max(peak,Mathf.Abs(f));
-        if(Time.realtimeSinceStartup-started>(recoveryTarget>0?240:155)||(!demo&&stage)){
+        if(Time.realtimeSinceStartup-started>(recoveryTarget>0||report?240:180)||(!demo&&!report&&stage)){
             Debug.LogError("CHECK FAILED "+sector+" "+page+" step="+step);
             checking=false;Application.Quit(2);
         }
