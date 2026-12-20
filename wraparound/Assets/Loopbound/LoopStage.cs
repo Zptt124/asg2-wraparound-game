@@ -43,6 +43,37 @@ internal sealed class LoopStage : MonoBehaviour
     public SyncTower Tower {get;private set;}
     public TransitDepot Depot {get;private set;}
 
+    Vector2 keyPoint;
+    public int Checkpoint => lift ? (!lift.Powered ? 0 : !flow.HasKey ? 1 : !lift.Returned ? 2 :
+        Tower.AtSummit ? 5 : Tower.AtRelay ? 4 : 3)
+        : Depot ? (!Depot.HasCheckpoint ? 0 : Depot.AtUpperCheckpoint ? 2 : 1)
+        : flow.HasKey ? 1 : 0;
+
+    void Recover()
+    {
+        if(Checkpoint==0){flow.RestartLevel();return;}
+        if(lift){lift.RecoverFromHazard();return;}
+        if(Depot){Depot.RecoverFromHazard();return;}
+        body.GetComponent<PlayerController2D>().ClearJumpState();
+        body.velocity=Vector2.zero;
+        body.position=keyPoint;
+        OnReset(false);
+    }
+
+    public int CheckpointCount => lift ? 5 : Depot ? 2 : 1;
+    public Vector2 CheckpointPoint(int id)
+    {
+        if(Depot)return id==1 ? TransitDepot.KeyCheckpointPos : TransitDepot.UpperCheckpointPos;
+        if(!lift)return keyPoint;
+        switch(id){
+            case 1:return Level03PowerLift.CoreAPoint;
+            case 2:return Level03PowerLift.CoreBPoint;
+            case 3:return Level03PowerLift.LiftPoint;
+            case 4:return SyncTower.RelayPoint;
+            default:return SyncTower.SummitPoint;
+        }
+    }
+
     Sprite Make(string id)
     {
         Texture2D t=Loopbound.Art(id);
@@ -73,6 +104,8 @@ internal sealed class LoopStage : MonoBehaviour
         camMinY=cam.transform.position.y;
         float screenTop=camMinY+height*.5f;
         float highestY=screenTop;
+        var exit=FindObjectOfType<LevelExit>();
+        Vector2 doorCenter=exit.transform.position;
         foreach(var r in FindObjectsOfType<Renderer>(true))
             if(r.gameObject.scene==gameObject.scene && r.name!="Guide" && r.name!="Track"
                 && !r.GetComponent<LoopHazard>())r.forceRenderingOff=true;
@@ -107,6 +140,9 @@ internal sealed class LoopStage : MonoBehaviour
                     i=size.y>size.x?1:size.x>4.5f?5:size.x>2.6f?4:2;
                 }
                 float top=pos.y+size.y*.5f;
+                if(box.name=="P03 Key platform")keyPoint=new Vector2(pos.x,top+.51f);
+                // Door sprites have a 7px transparent margin below the sill (314px high).
+                if(box.name=="P11 Left exit deck")doorCenter.y=top+1.57f*(.5f-7f/314f)-.01f;
                 if(top>screenTop)highestY=Mathf.Max(highestY,top+4.5f);
             }
             if(i<0)continue;
@@ -120,7 +156,6 @@ internal sealed class LoopStage : MonoBehaviour
             var r=Paint("Deck"+(n-1)+"_"+i,pos,size.x,size.y,2,box.transform);
             if(i==9)liftPanel=r;
         }
-        var exit=FindObjectOfType<LevelExit>();
         if(n==1)
         {
             if(exit && exit.transform.position.y+1.5f>screenTop)
@@ -135,7 +170,7 @@ internal sealed class LoopStage : MonoBehaviour
                 bg.flipY=(t%2)==1;
             }
         }
-        door=Paint("Door0",exit.transform.position,1.32f,1.57f,4);
+        door=Paint("Door0",doorCenter,1.32f,1.57f,4);
         doors[0]=door.sprite;
         for(int i=1;i<7;i++)doors[i]=Make("Door"+i);
         if(lift){
@@ -154,6 +189,7 @@ internal sealed class LoopStage : MonoBehaviour
         pip=new GameObject("Pip").AddComponent<SpriteRenderer>();
         copy=new GameObject("Pip - wrap edge").AddComponent<SpriteRenderer>();
         pip.sortingOrder=copy.sortingOrder=12;
+        flow.RecoverAtCheckpoint=Recover;
         flow.KeyStateChanged+=OnKey;
         flow.CompletionChanged+=OnReset;
         Refresh();

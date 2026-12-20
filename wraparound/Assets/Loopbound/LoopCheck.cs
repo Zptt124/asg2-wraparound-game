@@ -7,6 +7,7 @@ using UnityEngine;
 public sealed partial class Loopbound
 {
     static bool checking, returningFromEnding;
+    static int recoveryTarget;
     Vector2 checkPointer=new Vector2(-100,-100);
     bool checkClick;
     static float started;
@@ -25,6 +26,7 @@ public sealed partial class Loopbound
         }
         if(sector==0 && Array.IndexOf(Environment.GetCommandLineArgs(),"-loopbound-check")>=0){
             checking=true;returningFromEnding=false;
+            recoveryTarget=Array.IndexOf(Environment.GetCommandLineArgs(),"-check-respawns")>=0?1:0;
             Captures=Path.GetFullPath("LoopboundChecks");
             Application.targetFrameRate=60;
             started=Time.realtimeSinceStartup;
@@ -72,8 +74,31 @@ public sealed partial class Loopbound
         if(world){gameView.enabled=false;gameView.texture=null;RenderTexture.ReleaseTemporary(world);}
         RenderTexture.ReleaseTemporary(output);
     }
+    // Replay from the start for each station so the test uses real unlock conditions.
+    IEnumerator CheckRespawns()
+    {
+        yield return null;
+        if(sector==0){Begin(1,true);yield break;}
+        Time.timeScale=4;
+        var body=player.GetComponent<Rigidbody2D>();
+        while(stage.Checkpoint!=recoveryTarget && page==ScreenMode.Play)yield return null;
+        if(stage.Checkpoint!=recoveryTarget){Debug.LogError("Skipped CP "+recoveryTarget);Application.Quit(2);yield break;}
+        var expected=stage.CheckpointPoint(recoveryTarget);
+        flow.RecoverFromHazard();
+        Debug.Log("RECOVERY level="+sector+" CP="+recoveryTarget+" actual="+body.position+" target="+expected);
+        if(stage.Checkpoint!=recoveryTarget || Vector2.Distance(body.position,expected)>.01f)
+            Debug.LogError("Wrong checkpoint recovery");
+        flow.RestartLevel();
+        if(stage.Checkpoint!=0 || flow.HasKey)Debug.LogError("Restart retained checkpoint");
+        if(++recoveryTarget>stage.CheckpointCount){
+            recoveryTarget=1;
+            if(sector==3){Debug.Log("RECOVERY FINISHED errors="+errors);Application.Quit(errors==0?0:3);yield break;}
+            Begin(sector+1,true);
+        }else Begin(sector,true);
+    }
     IEnumerator Check()
     {
+        if(recoveryTarget>0){yield return CheckRespawns();yield break;}
         yield return new WaitForSecondsRealtime(.65f);
         if(sector==0){
             Capture("Menu");
@@ -112,7 +137,15 @@ public sealed partial class Loopbound
                 Show(back);Show(ScreenMode.Play);
             }
             bool collected=false,beam=false,core=false,upper=false,roof=false,exitDeck=false;
+            int lastCheckpoint=0;
             while(page==ScreenMode.Play){
+                if(stage.Checkpoint!=lastCheckpoint){
+                    lastCheckpoint=stage.Checkpoint;
+                    Capture("Level"+sector+"-CP"+lastCheckpoint);
+                }
+                if(sector==1 && !exitDeck && player.transform.position.y>6.5f && player.transform.position.x< -3.5f){
+                    exitDeck=true;Capture("FirstGate");
+                }
                 if(stage.Tower && stage.Tower.AtRelay && !upper){upper=true;Capture("Relay");}
                 if(stage.Tower && stage.Tower.AtSummit && !roof){roof=true;Capture("Summit");}
                 if(stage.Tower && stage.Tower.AtSummit && !exitDeck && player.transform.position.y>17.35f && Mathf.Abs(player.GetComponent<Rigidbody2D>().velocity.y)<.1f){
@@ -142,7 +175,7 @@ public sealed partial class Loopbound
         if(!checking)return;
         AudioListener.GetOutputData(Samples,0);
         foreach(float f in Samples)peak=Mathf.Max(peak,Mathf.Abs(f));
-        if(Time.realtimeSinceStartup-started>155||(!demo&&stage)){
+        if(Time.realtimeSinceStartup-started>(recoveryTarget>0?240:155)||(!demo&&stage)){
             Debug.LogError("CHECK FAILED "+sector+" "+page+" step="+step);
             checking=false;Application.Quit(2);
         }

@@ -7,10 +7,9 @@ public sealed class TransitDepot : MonoBehaviour
     public const float CamMinY = -2.40f;
     public const float CamMaxY = 10.88f;
 
-    private static readonly Vector2 KeyCheckpointPos = new Vector2(5.95f, -0.16f);
-    private static readonly Vector2 UpperCheckpointPos = new Vector2(-2.25f, 6.16f);
+    internal static readonly Vector2 KeyCheckpointPos = new Vector2(5.95f, -0.16f);
+    internal static readonly Vector2 UpperCheckpointPos = new Vector2(-2.25f, 6.16f);
     private static readonly Color BrassColor = new Color(1f, 0.78f, 0.41f, 1f);
-    private static readonly Color ActiveTealColor = new Color(0.35f, 0.94f, 0.83f, 1f);
 
     private LevelFlow flow;
     private PlayerController2D controller;
@@ -24,8 +23,6 @@ public sealed class TransitDepot : MonoBehaviour
     private Laser h4Laser;
     private LoopHazard h5Scanner;
 
-    private SpriteRenderer[] keyFlagRenderers;
-    private SpriteRenderer[] upperFlagRenderers;
 
     private float target = CamMinY;
     private float speed;
@@ -98,14 +95,12 @@ public sealed class TransitDepot : MonoBehaviour
         skyline = dawn.transform;
         sky = dawn;
 
-        // Four leftward wrap beacons (W1..W4) and two checkpoint flags (06 & 11).
+        // Four leftward wrap beacons (W1..W4).
         CreateWrapChevron(-8.42f, -4.20f, -1);
         CreateWrapChevron(-8.42f, -0.75f, -1);
         CreateWrapChevron(-8.42f, 2.75f, -1);
         CreateWrapChevron(-8.42f, 7.60f, -1);
 
-        keyFlagRenderers = CreateCheckpointFlag(5.95f, -0.68f);
-        upperFlagRenderers = CreateCheckpointFlag(-2.25f, 5.66f);
 
         target = CamMinY;
         Follow(true);
@@ -270,9 +265,6 @@ public sealed class TransitDepot : MonoBehaviour
 
         Follow(snapNext);
         snapNext = false;
-
-        SetFlagColor(keyFlagRenderers, AtKeyCheckpoint ? ActiveTealColor : BrassColor);
-        SetFlagColor(upperFlagRenderers, AtUpperCheckpoint ? ActiveTealColor : BrassColor);
     }
 
     private void Follow(bool snap)
@@ -325,45 +317,6 @@ public sealed class TransitDepot : MonoBehaviour
                 r.transform.localScale = new Vector3(0.155f, 0.045f, 1f);
                 r.transform.localRotation = Quaternion.Euler(0f, 0f, -i * direction * 45f);
             }
-        }
-    }
-
-    private SpriteRenderer[] CreateCheckpointFlag(float x, float y)
-    {
-        if (square == null)
-            return null;
-
-        var root = new GameObject("Checkpoint beacon").transform;
-        root.position = new Vector3(x, y, 0f);
-
-        var pole = new GameObject("Pole").AddComponent<SpriteRenderer>();
-        pole.sprite = square;
-        pole.sortingOrder = 6;
-        pole.color = BrassColor;
-        pole.transform.SetParent(root, false);
-        pole.transform.localPosition = new Vector3(0f, 0.28f, 0f);
-        pole.transform.localScale = new Vector3(0.05f, 0.56f, 1f);
-
-        var flag = new GameObject("Flag").AddComponent<SpriteRenderer>();
-        flag.sprite = square;
-        flag.sortingOrder = 7;
-        flag.color = BrassColor;
-        flag.transform.SetParent(root, false);
-        flag.transform.localPosition = new Vector3(0.14f, 0.44f, 0f);
-        flag.transform.localScale = new Vector3(0.24f, 0.16f, 1f);
-
-        return new[] { pole, flag };
-    }
-
-    private static void SetFlagColor(SpriteRenderer[] renderers, Color color)
-    {
-        if (renderers == null)
-            return;
-
-        for (int i = 0; i < renderers.Length; i++)
-        {
-            if (renderers[i] != null)
-                renderers[i].color = color;
         }
     }
 }

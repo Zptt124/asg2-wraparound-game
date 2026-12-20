@@ -78,7 +78,9 @@ public sealed class PlayerController2D : MonoBehaviour
 
         if (restartQueued || body.position.y < spawnPosition.y - fallDistance)
         {
-            if (level != null)
+            if (level != null && !restartQueued)
+                level.RecoverFromHazard();
+            else if (level != null)
                 level.RestartLevel();
             else
                 ResetToSpawn();

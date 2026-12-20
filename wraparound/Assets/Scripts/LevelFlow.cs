@@ -74,6 +74,15 @@ public sealed class LevelFlow : MonoBehaviour
         CompletionChanged?.Invoke(true);
     }
 
+    // A manual restart always clears progress. Damage and falls use the active station.
+    internal System.Action RecoverAtCheckpoint;
+    public void RecoverFromHazard()
+    {
+        if (IsComplete || loadingNextScene) return;
+        if (RecoverAtCheckpoint != null) RecoverAtCheckpoint();
+        else RestartLevel();
+    }
+
     public void RestartLevel()
     {
         if (loadingNextScene)

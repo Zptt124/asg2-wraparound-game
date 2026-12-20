@@ -93,8 +93,9 @@ public sealed class SyncTower : MonoBehaviour
         transform.position = new Vector3(0,-4.85f,transform.position.z);
     }
 
-    public Vector2 ReturnPoint => AtSummit ? new Vector2(7.5f,LaunchHeight+.51f)
-        : AtRelay ? new Vector2(-7.4f,4.68f) : new Vector2(-5.95f,3.29f);
+    internal static readonly Vector2 RelayPoint = new Vector2(-7.4f,4.68f);
+    internal static readonly Vector2 SummitPoint = new Vector2(7.5f,LaunchHeight+.51f);
+    public Vector2 ReturnPoint => AtSummit ? SummitPoint : AtRelay ? RelayPoint : Level03PowerLift.LiftPoint;
 
     public string RouteHint()
     {

@@ -120,7 +120,7 @@ public sealed class LoopHazard : MonoBehaviour
         if (!player || (flow && (!flow.IsPlayer(other) || flow.IsComplete))) return;
         if (lift && lift.Powered) lift.RecoverFromHazard();
         else if (depot && depot.HasCheckpoint) depot.RecoverFromHazard();
-        else if (flow) flow.RestartLevel();
+        else if (flow) flow.RecoverFromHazard();
         else player.ResetToSpawn();
     }
 }

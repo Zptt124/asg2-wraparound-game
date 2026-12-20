@@ -10,6 +10,9 @@ public sealed class Level03PowerLift : MonoBehaviour
     [SerializeField] Level03Laser exitLaser, railLaser;
     const float Low=.72f, High=2.78f, Left=-2.35f, Right=1.52f, Cycle=6.8f;
     static readonly Vector2 A=new Vector2(-7.58f,.89f), B=new Vector2(4.33f,3.25f);
+    internal static readonly Vector2 CoreAPoint = new Vector2(A.x,.75f);
+    internal static Vector2 CoreBPoint => B;
+    internal static readonly Vector2 LiftPoint = new Vector2(-5.95f,High+.51f);
     static readonly Color Cyan=new Color(.21f,.96f,.95f), Gold=new Color(1,.77f,.22f),
         Steel=new Color(.18f,.31f,.4f), Dark=new Color(.05f,.105f,.16f), Red=new Color(1,.32f,.27f);
     SyncTower tower;
@@ -300,7 +303,7 @@ public sealed class Level03PowerLift : MonoBehaviour
         suppressDrift=returned && player.velocity.x<0;
         player.velocity=Vector2.zero;
         lockTime=.22f;
-        if(returned)player.position=tower ? tower.ReturnPoint : new Vector2(-5.95f,High+.51f);
+        if(returned)player.position=tower ? tower.ReturnPoint : LiftPoint;
         else if(level.HasKey){
             player.position=B;
             // Bring the cart back for the next attempt instead of a full empty lap.
@@ -308,7 +311,7 @@ public sealed class Level03PowerLift : MonoBehaviour
             shuttle.position=new Vector2(Right,2.69f);
         }
         else{
-            player.position=new Vector2(-7.58f,.75f);
+            player.position=CoreAPoint;
             riding=false;phase=0;top=Low;
             lift.position=new Vector2(-5.95f,Low-.125f);
             shuttle.gameObject.SetActive(false);rails.SetActive(false);
