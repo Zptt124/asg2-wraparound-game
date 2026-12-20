@@ -31,6 +31,30 @@ public sealed partial class Loopbound : MonoBehaviour
     {
         demo=false; checking=false; report=false; recoveryTarget=0; ResetStats();
     }
+    const string FullscreenPref="Loopbound.NativeFullscreen";
+    static void SetDisplayMode(bool fullscreen)
+    {
+        var display=Screen.mainWindowDisplayInfo;
+        if(fullscreen){
+            Screen.SetResolution(display.width,display.height,FullScreenMode.FullScreenWindow);
+        }else{
+            float fit=Mathf.Min(1f,display.workArea.width/1280f,(display.workArea.height-48)/818f);
+            Screen.SetResolution(Mathf.RoundToInt(1280*fit),Mathf.RoundToInt(818*fit),FullScreenMode.Windowed);
+        }
+        PlayerPrefs.SetInt(FullscreenPref,fullscreen?1:0);
+    }
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+    static void StartDisplay()
+    {
+#if UNITY_STANDALONE_WIN && !UNITY_EDITOR
+        // Respect explicit launch dimensions used by captures and windowed runs.
+        var args=System.Environment.GetCommandLineArgs();
+        if(System.Array.Exists(args,a=>a.StartsWith("-screen-")))return;
+        SetDisplayMode(PlayerPrefs.GetInt(FullscreenPref,1)!=0);
+#endif
+    }
+
     void Awake()
     {
         sector=System.Array.IndexOf(Scenes,gameObject.scene.name);
@@ -149,6 +173,7 @@ public sealed partial class Loopbound : MonoBehaviour
         if(loading)return;
         CheckProgress();
         Layout();
+        if(Input.GetKeyDown(KeyCode.F11))SetDisplayMode(!Screen.fullScreen);
         if(Input.GetKeyDown(KeyCode.M))sound.Muted=!sound.Muted;
         if(Input.GetKeyDown(KeyCode.B))sound.MusicOff=!sound.MusicOff;
         if(movie){UpdateFilm();return;}

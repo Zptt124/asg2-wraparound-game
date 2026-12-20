@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.UI;
+using TMPro;
 using System.Collections.Generic;
 
 // Render the same layout on the screen and in the command-line playthrough.
@@ -31,6 +32,8 @@ public sealed partial class Loopbound
         canvas.gameObject.layer=UILayer;
         canvas.renderMode=RenderMode.ScreenSpaceCamera;
         canvas.worldCamera=interfaceView;
+        canvas.additionalShaderChannels |= AdditionalCanvasShaderChannels.TexCoord1
+            | AdditionalCanvasShaderChannels.Normal | AdditionalCanvasShaderChannels.Tangent;
         canvas.planeDistance=2;
         surface=new GameObject("Layout",typeof(RectTransform)).GetComponent<RectTransform>();
         surface.SetParent(canvas.transform,false);
@@ -98,6 +101,19 @@ public sealed partial class Loopbound
         Rect rect=new Rect((Mathf.Round(ox+x*scale)-ox)/scale,
             (Mathf.Round(oy+(y-26)*scale)-oy)/scale,Mathf.Round(w*scale),Mathf.Round(52*scale));
         size=Mathf.Max(1,Mathf.RoundToInt(size*scale));
+        if(page==ScreenMode.Play){
+            var hud=Element<TextMeshProUGUI>(rect);
+            hud.rectTransform.localScale=Vector3.one/scale;
+            hud.font=TMP_Settings.defaultFontAsset;
+            hud.enableWordWrapping=false;
+            hud.richText=false;
+            hud.alignment=align==TextAnchor.MiddleLeft?TextAlignmentOptions.Left:TextAlignmentOptions.Center;
+            hud.fontStyle=bold?FontStyles.Bold:FontStyles.Normal;
+            hud.fontSize=size;
+            hud.color=color;
+            hud.text=text;
+            return;
+        }
         var g=Element<UnityEngine.UI.Text>(rect);
         g.rectTransform.localScale=Vector3.one/scale;
         g.font=typeface;g.text=text;g.fontSize=size;g.color=color;

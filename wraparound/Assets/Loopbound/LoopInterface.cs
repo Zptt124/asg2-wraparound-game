@@ -241,7 +241,7 @@ public sealed partial class Loopbound
             sound.Fx("click",.16f);
             if(i==0)sound.MusicOff=!sound.MusicOff;
             else if(i==1)sound.Muted=!sound.Muted;
-            else Screen.fullScreen=!Screen.fullScreen;
+            else SetDisplayMode(!Screen.fullScreen);
         }
         Text(tip,1037,92,215,16,Cream,true);
     }
@@ -404,10 +404,10 @@ public sealed partial class Loopbound
         Box(0,46,1280,2,Gold);Box(0,768,1280,2,Gold);
         for(int y=58;y<755;y+=16){Box(5,y,3,9,Teal);Box(1272,y,3,9,Teal);}
         Picture("Badge",9,4,40,40);
-        Text("0"+sector+"   "+Titles[sector],55,23,232,21,Gold,true,TextAnchor.MiddleLeft);
+        Text("0"+sector+"  "+Titles[sector],55,23,225,20,Gold,true,TextAnchor.MiddleLeft);
         if(sector<3){
-            Picture("Key",280,1,46,46);
-            Text(flow.HasKey?"Key found":"Find the key",324,23,149,18,flow.HasKey?Teal:Cream,true,TextAnchor.MiddleLeft);
+            Picture("Key",286,1,46,46);
+            Text(flow.HasKey?"Key found":"Find the key",334,23,139,18,flow.HasKey?Teal:Cream,true,TextAnchor.MiddleLeft);
         }else{
             for(int i=0;i<2;i++){
                 bool on=i==0?stage.Lift.Powered:flow.HasKey;
@@ -418,7 +418,7 @@ public sealed partial class Loopbound
         int cp=stage.Checkpoint;
         Text(cp==0?"Respawn: Start":"Respawn: Checkpoint "+cp,483,demo?14:23,314,18,cp==0?Cream:Teal,true);
         if(demo)Text("DEMO  /  Move to take over",483,34,314,14,Gray,true);
-        if(page==ScreenMode.Play)Text("Wraps   "+stage.Wraps+"      Resets   "+stage.Resets+"       "+Clock(elapsed),808,23,368,18,Cream,true);
+        if(page==ScreenMode.Play)Text("Wraps  "+stage.Wraps+"     Resets  "+stage.Resets+"     "+Clock(elapsed),808,23,368,18,Cream,true);
         Text("TASK   /   0"+sector,8,793,135,17,Gold,true);
         Text(flow.IsComplete?Repairs[sector]:Hint(),148,793,984,20,Cream,true);
         Text("Esc / P   Pause",1137,793,138,16,Gray);
