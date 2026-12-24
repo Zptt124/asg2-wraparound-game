@@ -9,7 +9,23 @@ public sealed partial class Loopbound
     static bool checking, returningFromEnding, report;
     static int recoveryTarget;
     Vector2 checkPointer=new Vector2(-100,-100);
-    bool checkClick;
+    bool checkClick, layoutSample;
+    // Layout-only fixtures never touch preferences or the normal report frames.
+    void LayoutFrames(string id)
+    {
+        if(!report || Array.IndexOf(Environment.GetCommandLineArgs(),"-layout-frames")<0)return;
+        if(id!="Select" && id!="Clear1" && id!="Level01" && id!="Pause" && id!="Help" && !id.StartsWith("Credits"))return;
+        layoutSample=true;
+        foreach(var size in new[]{new Vector2Int(1280,818),new Vector2Int(1920,1080),new Vector2Int(2560,1600)}){
+            scale=Mathf.Min(size.x/1280f,size.y/818f);
+            ox=(size.x-1280*scale)/2;oy=(size.y-818*scale)/2;
+            LateUpdate();
+            RenderFrame("Layout-"+size.x+"-"+id,size.x,size.y);
+        }
+        layoutSample=false;
+        Layout();
+        LateUpdate();
+    }
     static float started;
     static readonly float[] Samples = new float[1024];
     static float peak;
@@ -45,8 +61,13 @@ public sealed partial class Loopbound
     IEnumerator SaveFrame(string id)
     {
         yield return new WaitForEndOfFrame();
+        RenderFrame(id,Screen.width,Screen.height);
+        LayoutFrames(id);
+    }
+    void RenderFrame(string id,int width,int height)
+    {
         var previous=RenderTexture.active;
-        var output=RenderTexture.GetTemporary(Screen.width,Screen.height,24);
+        var output=RenderTexture.GetTemporary(width,height,24);
         RenderTexture world=null;
         if(stage){
             int unit=Mathf.Max(80,Mathf.CeilToInt(scale*80));
@@ -76,6 +97,20 @@ public sealed partial class Loopbound
         if(world){gameView.enabled=false;gameView.texture=null;RenderTexture.ReleaseTemporary(world);}
         RenderTexture.ReleaseTemporary(output);
     }
+    static void CheckScores()
+    {
+        for(int level=1;level<=3;level++){
+            float limit=level==1?25:level==2?50:85;
+            var score=new Record();
+            if(Rate(level,limit,0)!=Rank.S || Rate(level,limit+.1f,0)!=Rank.A ||
+               Rate(level,limit,1)!=Rank.A || Rate(level,limit,3)!=Rank.B ||
+               Rate(level,limit*2,0)!=Rank.B ||
+               !score.Improve(limit,Rank.S) || !score.Improve(limit-1,Rank.A) ||
+               score.rank!=Rank.S || score.time!=limit-1 || score.Improve(limit,Rank.S))
+                Debug.LogError("Invalid rating or best for sector "+level);
+        }
+    }
+
     void CheckRouteHints()
     {
         void Expect(string hint,string fragment)
@@ -150,6 +185,7 @@ public sealed partial class Loopbound
         if(recoveryTarget>0){yield return CheckRespawns();yield break;}
         yield return new WaitForSecondsRealtime(.65f);
         if(sector==0){
+            CheckScores();
             Capture("Menu");
             yield return new WaitForSecondsRealtime(2.5f);
             Capture("MenuIdle");

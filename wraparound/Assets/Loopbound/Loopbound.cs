@@ -13,7 +13,44 @@ public sealed partial class Loopbound : MonoBehaviour
     static readonly Dictionary<string,Texture2D> art=new Dictionary<string,Texture2D>();
     static int totalWraps,totalResets;
     static float totalTime;
-    static bool demo;
+    static bool demo, demoRun;
+    // Keep the run ineligible even if the player takes over the demo.
+    const float CalibrationS=25f, TransitS=50f, HubS=85f, ATimeFactor=1.5f;
+    const int SMaxResets=0, AMaxResets=2;
+    enum Rank { None, B, A, S }
+    static Rank Rate(int level,float seconds,int resets)
+    {
+        float limit=level==1?CalibrationS:level==2?TransitS:HubS;
+        if(seconds<=limit && resets<=SMaxResets)return Rank.S;
+        return seconds<=limit*ATimeFactor && resets<=AMaxResets?Rank.A:Rank.B;
+    }
+    struct Record
+    {
+        public float time;
+        public Rank rank;
+        public bool Improve(float seconds,Rank grade)
+        {
+            bool faster=time<=0 || seconds<time;
+            bool higher=grade>rank;
+            if(faster)time=seconds;
+            if(higher)rank=grade;
+            return faster || higher;
+        }
+        public static Record Read(int level)=>new Record {
+            time=PlayerPrefs.GetFloat("Loopbound.BestTime."+level),
+            rank=(Rank)PlayerPrefs.GetInt("Loopbound.BestRank."+level)
+        };
+        public void Save(int level)
+        {
+            PlayerPrefs.SetInt("Loopbound.Cleared."+level,1);
+            PlayerPrefs.SetFloat("Loopbound.BestTime."+level,time);
+            PlayerPrefs.SetInt("Loopbound.BestRank."+level,(int)rank);
+            PlayerPrefs.Save();
+        }
+    }
+    Record best;
+    Rank grade;
+    bool newBest;
     ScreenMode page,back;
     LoopAudio sound;
     LoopStage stage;
@@ -29,7 +66,7 @@ public sealed partial class Loopbound : MonoBehaviour
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
     static void Install()
     {
-        demo=false; checking=false; report=false; recoveryTarget=0; ResetStats();
+        demoRun=demo=false; checking=false; report=false; recoveryTarget=0; ResetStats();
     }
     const string FullscreenPref="Loopbound.NativeFullscreen";
     static void SetDisplayMode(bool fullscreen)
@@ -121,9 +158,12 @@ public sealed partial class Loopbound : MonoBehaviour
     void TakeOver(){demo=false;player.DemoInput=null;}
     void Complete(string destination)
     {
-        if(!demo && !checking){
-            PlayerPrefs.SetInt("Loopbound.Cleared."+sector,1);
-            PlayerPrefs.Save();
+        grade=Rate(sector,elapsed,stage.Resets);
+        best=Record.Read(sector);
+        newBest=false;
+        if(!demoRun && !checking){
+            newBest=best.Improve(elapsed,grade);
+            if(newBest)best.Save(sector);
         }
         totalWraps+=stage.Wraps;totalResets+=stage.Resets;totalTime+=elapsed;
         sound.Fx("confirmation",.28f);
@@ -144,7 +184,7 @@ public sealed partial class Loopbound : MonoBehaviour
     }
     void Begin(int index,bool watch=false)
     {
-        ResetStats();demo=watch;
+        ResetStats();demoRun=demo=watch;
         if(index==1 && !watch && (page==ScreenMode.Menu || page==ScreenMode.Help))
             PlayFilm("Opening",Scenes[index]);
         else Load(Scenes[index]);

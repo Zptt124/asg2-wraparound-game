@@ -296,8 +296,10 @@ public sealed partial class Loopbound
             Picture(ports[i],x-160,y,320,365);
             ButtonLayer(Art("StationSpark"),new Rect(x-50,y-33,100,100),new Color(1,1,1,.33f+.67f*a));
             Text(Goals[i+1],x-190,y+381,380,17,Color.Lerp(Gray,Teal,a));
-            if(PlayerPrefs.GetInt("Loopbound.Cleared."+(i+1),0)==1)
-                Text("Cleared",x-95,y+411,190,17,Teal,true);
+            var record=layoutSample?new Record{time=20f*(i+1),rank=Rank.S}:Record.Read(i+1);
+            string status=record.time>0 ? $"Best  {Clock(record.time)}    /    Rank {record.rank}"
+                : PlayerPrefs.GetInt("Loopbound.Cleared."+(i+1))==1 ? "Cleared" : "No record yet";
+            Text(status,x-182,y+411,364,17,record.time>0?Teal:Gray,true);
             if(Activate(r))Begin(i+1);
         }
         if(BrassAction(back==ScreenMode.Pause?"RouteToPause":"RouteMenu",640,695,.88f))Show(back);
@@ -374,8 +376,10 @@ public sealed partial class Loopbound
     {
         Instrument("SECTOR    0"+sector+"    /    ONLINE",results[sector-1]);
         Text(Titles[sector],0,297,1280,23,Teal,true);
-        Stats(640,389);
-        Text("Up next     /     "+Titles[sector+1],0,487,1280,19,Gray);
+        Stats(640,370);
+        string score=layoutSample?"Best  "+Clock(elapsed):best.time>0?"Best  "+Clock(best.time):"Best  --:--.--";
+        Text($"Rank {grade}     /     {score}"+(newBest||layoutSample?"     /     New Best":""),0,448,1280,21,Gold,true);
+        Text("Up next     /     "+Titles[sector+1],0,490,1280,18,Gray);
         if(BrassAction(sector==3?"RouteEnding":"RouteNext",640,562))Load(next);
         if(Link("Main Menu",640,647))Load("MainMenu");
     }
