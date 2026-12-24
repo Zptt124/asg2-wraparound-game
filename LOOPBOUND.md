@@ -5,7 +5,7 @@ Open the wraparound folder in Unity 2022.3.62f1. Open Assets/Scenes/MainMenu.uni
 ## Playing
 
 - Start Game begins in Calibration Room. Level Select opens all three sectors.
-- A/D or Left/Right to move. Space/W to jump. R restarts the sector.
+- A/D or Left/Right to move. Space/W to jump. Hold R for 0.6 seconds to restart the sector.
 - Escape or P pauses. Music and sound effect sliders work from both Settings screens. B toggles music. M toggles the master output.
 - Watch Demo uses the real player controller. Move or jump to take control.
 - Cross either screen edge to wrap without losing height. Collect the key in each of the first two sectors. In Sync Hub activate A, ride the lift and shuttle, collect B and jump without horizontal input on the return trip.
