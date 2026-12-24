@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LOOPBOUND: The Last Inspector</title>
+<meta name="description" content="A 2D puzzle platformer for Windows. Leave by one side of the screen, arrive on the other, and bring Luma City back to life.">
+<meta name="theme-color" content="#04141c">
+<meta property="og:title" content="LOOPBOUND: The Last Inspector">
+<meta property="og:description" content="Leave by one side of the screen. Arrive on the other. A 2D puzzle platformer for Windows.">
+<meta property="og:image" content="media/share.jpg">
+<link rel="icon" href="media/icon.png">
+<style>
+:root{color-scheme:dark;--ink:#04141c;--deep:#082630;--panel:#0c313b;--cream:#fff1d0;--soft:#c3d2cf;--brass:#f0bf76;--teal:#62e2d0;
+  --serif:Georgia,"Gelasio","Times New Roman",serif;--sans:"Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:76px}
+body{margin:0;background:var(--ink);color:var(--soft);font:17px/1.6 var(--sans);overflow-x:clip}
+h1,h2,h3{font-family:var(--serif);font-weight:400;color:var(--cream);line-height:1.08;margin:0;text-wrap:balance}
+h2{font-size:clamp(32px,4.4vw,52px)}
+h3{font-size:clamp(26px,3vw,36px)}
+p{margin:0;max-width:62ch;text-wrap:pretty}
+a{color:var(--teal)}
+img,video{max-width:100%;height:auto;display:block}
+:focus-visible{outline:3px solid var(--teal);outline-offset:4px;border-radius:4px}
+.in{width:min(1240px,100% - clamp(32px,8vw,112px));margin-inline:auto}
+
+header{position:fixed;inset:0 0 auto;z-index:9;background:linear-gradient(#04141cf2,#04141ccc);border-bottom:1px solid #f0bf7640}
+header .in{display:flex;align-items:center;gap:clamp(14px,2.6vw,34px);height:64px}
+header img{height:46px;width:auto;margin-left:-8px}
+nav{display:flex;gap:clamp(14px,2.4vw,30px);margin-left:auto}
+nav a{color:var(--cream);text-decoration:none;font-size:16px;padding:10px 0}
+nav a:hover{color:var(--teal)}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:12px;min-height:56px;padding:10px 34px;font:700 19px/1.2 var(--serif);text-decoration:none;color:var(--cream);
+  background:linear-gradient(#2b7467,#14493f);border:2px solid var(--brass);cursor:pointer;
+  clip-path:polygon(18px 0,calc(100% - 18px) 0,100% 50%,calc(100% - 18px) 100%,18px 100%,0 50%);transition:filter .15s}
+.btn:hover{filter:brightness(1.22)}
+.btn.line{background:#04141cb8;border-color:#fff1d08c}
+.btn.sm{min-height:44px;padding:6px 26px;font-size:16px;border-width:1px}
+
+.hero{position:relative;min-height:min(100svh,980px);display:grid;align-items:center;padding:96px 0 0;overflow:hidden;
+  background:linear-gradient(90deg,#04141ce6 0%,#04141c8c 38%,transparent 66%),linear-gradient(transparent 72%,var(--ink)),url(media/night.webp) 60% 40%/cover}
+.hero .in{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);align-items:end;gap:24px}
+.hero h1 img{width:min(560px,100%);height:auto;margin-left:-14px}
+.hero p{font:clamp(20px,2vw,25px)/1.45 var(--serif);color:var(--cream);margin:14px 0 28px;max-width:30ch}
+.row{display:flex;flex-wrap:wrap;gap:14px}
+.fact{font:16px/1.5 var(--sans)!important;color:var(--soft)!important;margin:18px 0 72px!important;max-width:none!important}
+.pip{justify-self:center;align-self:end;width:min(470px,100%);margin-bottom:26px;filter:drop-shadow(0 26px 18px #000a);transform-origin:50% 96%;animation:breathe 3.2s ease-in-out infinite}
+@keyframes breathe{50%{transform:scale(1.012,.985)}}
+
+.trailer{padding:clamp(40px,6vw,84px) 0}
+.trailer video{width:100%;aspect-ratio:16/9;background:#000;border:2px solid var(--brass);box-shadow:0 30px 80px #000a}
+
+.wrap{position:relative;background:linear-gradient(#0c313b,#0a2b35);border-block:2px solid var(--brass);padding:clamp(44px,6vw,80px) 0 0;overflow:hidden}
+.wrap .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px clamp(28px,6vw,90px);align-items:end}
+.track{position:relative;height:178px;margin-top:26px;border-bottom:16px solid #164a55;box-shadow:inset 0 -5px 0 var(--teal);overflow:hidden}
+.track::before,.track::after{content:"";position:absolute;inset:0 auto 0 0;width:0;border-left:4px dashed var(--teal)}
+.track::after{left:auto;right:0}
+.run{position:absolute;bottom:3px;left:0;width:100%;height:155px;animation:go 7s linear infinite}
+.run+.run{left:100%}
+.run i{position:absolute;left:calc(50% - 82px);bottom:0;width:165px;height:155px;background:url(media/pip-run.webp) 0 0/1320px 155px;transform:scaleX(-1);animation:legs .533s steps(8) infinite}
+@keyframes go{to{transform:translateX(-100%)}}
+@keyframes legs{to{background-position:-1320px 0}}
+
+.levels{padding:clamp(56px,8vw,112px) 0 clamp(30px,5vw,70px)}
+.lead{margin-top:16px}
+.lv{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:clamp(22px,4vw,56px);align-items:center;margin-top:clamp(40px,6vw,80px)}
+.lv.alt{grid-template-columns:minmax(0,1fr) minmax(0,1.75fr)}
+.lv.alt figure{order:2}
+figure{margin:0;border:2px solid #f0bf76a6;background:#000}
+figure video{width:100%;aspect-ratio:16/9;object-fit:cover}
+.lv p{margin-top:14px}
+.lv ul{list-style:none;display:flex;flex-wrap:wrap;gap:6px 26px;margin:20px 0 0;padding:0;color:var(--cream)}
+.lv b{font:400 32px/1 var(--serif);color:var(--brass);margin-right:8px;font-variant-numeric:lining-nums}
+
+.play{background:var(--deep);padding:clamp(52px,7vw,96px) 0}
+.play .in{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(34px,6vw,90px)}
+dl{margin:26px 0 0}
+dl div{display:grid;grid-template-columns:minmax(0,13.5em) minmax(0,1fr);gap:4px 20px;padding:14px 0;border-top:1px solid #ffffff24;align-items:center}
+dd{margin:0}
+kbd{display:inline-block;font:600 15px/1 var(--sans);color:var(--cream);background:var(--ink);border:1px solid var(--brass);border-bottom-width:3px;border-radius:5px;padding:8px 11px;margin:2px 5px 2px 0}
+.ranks{display:grid;gap:22px;margin-top:26px}
+.ranks div{display:grid;grid-template-columns:64px minmax(0,1fr);gap:18px;align-items:center}
+.ranks b{display:grid;place-items:center;height:64px;border:2px solid var(--brass);border-radius:50%;font:400 32px/1 var(--serif);color:var(--cream);background:var(--ink);font-variant-numeric:lining-nums}
+
+.get{background:linear-gradient(#082630,#08263000 26%),linear-gradient(90deg,#04141cd9,#04141c99 48%,#04141c33 80%),url(media/dawn.webp) 60% 30%/cover;padding:clamp(120px,14vw,200px) 0 clamp(60px,8vw,110px);color:#eef3ee}
+.get p{margin:18px 0 30px;font-size:19px}
+.get .btn{font-size:22px;min-height:68px;padding:12px 46px}
+.get .fact{margin:16px 0 0!important;color:#eef3ee!important}
+ol{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin-top:44px;background:#04141ce0;border:1px solid #f0bf7680}
+ol li{padding:22px 26px}
+ol li+li{border-left:1px solid #f0bf7640}
+ol strong{display:block;font:400 22px/1.3 var(--serif);color:var(--cream);margin-bottom:6px}
+
+.src{padding:clamp(44px,6vw,76px) 0}
+.src .in{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:center}
+.src p{margin-top:12px}
+
+@media(max-width:860px){
+  .hero{padding-top:84px;background-position:0 0,0 0,72% 30%}
+  .hero .in{grid-template-columns:minmax(0,1fr)}
+  .pip{width:min(270px,64%);margin:-34px 0 14px;justify-self:end}
+  .fact{margin-bottom:0!important}
+  .wrap .in,.lv,.lv.alt,.play .in,.src .in{grid-template-columns:minmax(0,1fr)}
+  .lv.alt figure{order:0}
+  ol{grid-template-columns:minmax(0,1fr)}
+  ol li+li{border-left:0;border-top:1px solid #f0bf7640}
+}
+@media(max-width:560px){
+  nav a:not(.keep){display:none}
+  header img{height:40px}
+  dl div{grid-template-columns:minmax(0,1fr)}
+  .row .btn,.get .btn{width:100%;padding-inline:26px}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.pip,.run,.run i{animation:none}}
+</style>
+</head>
+<body>
+<header><div class="in">
+  <a href="#top" aria-label="LOOPBOUND, back to top"><img src="media/title.webp" alt="LOOPBOUND"></a>
+  <nav aria-label="Page sections"><a href="#trailer">Trailer</a><a href="#levels">Levels</a><a href="#controls">Controls</a><a class="keep" href="#download">Download</a></nav>
+</div></header>
+
+<main id="top">
+<section class="hero"><div class="in">
+  <div>
+    <h1><img src="media/crest.webp" width="900" height="657" alt="LOOPBOUND: The Last Inspector"></h1>
+    <p>The Loop has failed and Luma City has gone dark. Pip is the last inspector left to restart it.</p>
+    <div class="row"><a class="btn" href="#download">Download</a><a class="btn line" id="watch" href="#trailer">Watch trailer</a></div>
+    <p class="fact">2D puzzle platformer, single player, Windows</p>
+  </div>
+  <img class="pip" src="media/pip.webp" width="900" height="900" alt="Pip, a small cream-coloured repair robot in red boots">
+</div></section>
+
+<section class="trailer" id="trailer"><div class="in">
+  <video id="film" controls playsinline preload="metadata" poster="media/trailer.webp" aria-label="LOOPBOUND trailer"><source src="media/trailer.mp4" type="video/mp4"></video>
+</div></section>
+
+<section class="wrap" aria-labelledby="edge">
+  <div class="in">
+    <h2 id="edge">To reach the right, leave by the left.</h2>
+    <p>Both sides of the screen are the same doorway. Pip keeps height and speed through the crossing, so the shortest route is often the one that walks away from the goal.</p>
+  </div>
+  <div class="track" aria-hidden="true"><div class="run"><i></i></div><div class="run"><i></i></div></div>
+</section>
+
+<section class="levels" id="levels"><div class="in">
+  <h2>Three sectors to repair</h2>
+  <p class="lead">Each one asks for a new way to read the same edge.</p>
+
+  <article class="lv">
+    <figure><video muted loop playsinline preload="none" poster="media/level1.webp" src="media/level1.mp4" aria-label="Gameplay from Calibration Room: Pip leaves by the left edge and arrives on the right"></video></figure>
+    <div><h3>Calibration Room</h3><p>The key is in plain sight across a gap too wide to jump. Find the other way round, then climb to the exit scanner.</p>
+    <ul><li><b>3</b>wraps</li><li><b>1</b>checkpoint</li></ul></div>
+  </article>
+  <article class="lv alt">
+    <figure><video muted loop playsinline preload="none" poster="media/level2.webp" src="media/level2.mp4" aria-label="Gameplay from Transit Depot: Pip jumps through the edge below a stopped cable car"></video></figure>
+    <div><h3>Transit Depot</h3><p>The landings are higher now, so Pip has to jump through the edge in mid-air. Two laser gates guard the last climb past the stopped cable car.</p>
+    <ul><li><b>4</b>wraps</li><li><b>2</b>checkpoints</li></ul></div>
+  </article>
+  <article class="lv">
+    <figure><video muted loop playsinline preload="none" poster="media/level3.webp" src="media/level3.mp4" aria-label="Gameplay from Sync Hub: Pip rides the lift and shuttle to the second core and jumps the low beam on the way back"></video></figure>
+    <div><h3>Sync Hub</h3><p>Wrap both ways to reach the first core. Ride the lift and shuttle to the second, beat the low beam on the way back, then climb to the summit.</p>
+    <ul><li><b>5</b>wraps</li><li><b>5</b>checkpoints</li></ul></div>
+  </article>
+</div></section>
+
+<section class="play" id="controls"><div class="in">
+  <div><h2>Controls</h2>
+    <dl>
+      <div><dt><kbd>A</kbd><kbd>D</kbd> or <kbd>←</kbd><kbd>→</kbd></dt><dd>Move, including in mid-air</dd></div>
+      <div><dt><kbd>Space</kbd><kbd>W</kbd><kbd>↑</kbd></dt><dd>Jump</dd></div>
+      <div><dt><kbd>Esc</kbd><kbd>P</kbd></dt><dd>Pause or resume</dd></div>
+      <div><dt>Hold <kbd>R</kbd></dt><dd>Restart the sector</dd></div>
+      <div><dt><kbd>F11</kbd></dt><dd>Fullscreen or window</dd></div>
+    </dl>
+    <p style="margin-top:22px">New to the game? Choose Watch Demo in the main menu, then move or jump to take over at any point.</p>
+  </div>
+  <div><h2>Beat your best</h2>
+    <div class="ranks">
+      <div><b>S</b><p>No resets, within 25, 50 or 85 seconds for the three sectors.</p></div>
+      <div><b>A</b><p>Up to two resets, within one and a half times the S limit.</p></div>
+      <div><b>B</b><p>Every other finish. The city still lights up.</p></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="get" id="download"><div class="in">
+  <h2>Bring the city back</h2>
+  <p>LOOPBOUND is free to download and needs no installation.</p>
+  <a class="btn" href="https://github.com/Zptt124/asg2-wraparound-game/releases/download/v0.2.0/LOOPBOUND-Windows-x64.zip">Download for Windows</a>
+  <p class="fact">64-bit Windows, ZIP file, about 102 MB</p>
+  <ol>
+    <li><strong>Extract the ZIP</strong>Right-click it and choose Extract All. Keep every file together.</li>
+    <li><strong>Run Loopbound.exe</strong>Open the extracted folder and double-click the game.</li>
+    <li><strong>If Windows asks</strong>This student build is not code-signed. In a SmartScreen message, choose More info, then Run anyway.</li>
+  </ol>
+</div></section>
+
+<section class="src"><div class="in">
+  <div><h2>Unity project</h2><p>The complete project, with scenes, scripts, art and version history. Open the <code>wraparound</code> folder in Unity 2022.3.62f1.</p></div>
+  <div class="row"><a class="btn sm" href="https://github.com/Zptt124/asg2-wraparound-game">View on GitHub</a><a class="btn sm line" href="https://github.com/Zptt124/asg2-wraparound-game/archive/refs/heads/main.zip">Project ZIP</a></div>
+</div></section>
+</main>
+
+
+<script>
+{
+  const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const clips=document.querySelectorAll('.lv video');
+  // Level clips play only while visible. Reduced motion gets normal controls instead.
+  if(calm||!('IntersectionObserver' in window))clips.forEach(v=>v.controls=true);
+  else{
+    const seen=new IntersectionObserver(list=>list.forEach(e=>e.isIntersecting?e.target.play().catch(()=>{e.target.controls=true}):e.target.pause()),{threshold:.35});
+    clips.forEach(v=>seen.observe(v));
+  }
+  const film=document.getElementById('film');
+  document.getElementById('watch').addEventListener('click',()=>film.play().catch(()=>{}));
+}
+</script>
+</body>
+</html>
