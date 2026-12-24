@@ -23,7 +23,29 @@ public sealed class PlayerController2D : MonoBehaviour
     private float jumpRemaining;
     private float graceRemaining;
     private static PhysicsMaterial2D slideMaterial;
-    private bool restartQueued;
+    private const float RestartSeconds = .6f;
+    private float restartStart;
+    private bool holdingRestart, restartConsumed;
+    internal bool CampaignControls { get; set; }
+    internal float RestartProgress { get; private set; }
+
+    internal bool HoldRestart(bool held, float now)
+    {
+        if (!held)
+        {
+            holdingRestart = restartConsumed = false;
+            RestartProgress = 0;
+            return false;
+        }
+        if (restartConsumed) return false;
+        if (!holdingRestart) restartStart = now;
+        holdingRestart = true;
+        RestartProgress = Mathf.Clamp01((now - restartStart) / RestartSeconds);
+        if (RestartProgress < 1f) return false;
+        restartConsumed = true;
+        RestartProgress = 0;
+        return true;
+    }
 
     private void Awake()
     {
@@ -57,7 +79,11 @@ public sealed class PlayerController2D : MonoBehaviour
 
         if (Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.W) || Input.GetKeyDown(KeyCode.UpArrow))
             QueueJump();
-        restartQueued |= Input.GetKeyDown(KeyCode.R);
+        if (!CampaignControls && HoldRestart(Input.GetKey(KeyCode.R), Time.unscaledTime))
+        {
+            if (level) level.RestartLevel();
+            else ResetToSpawn();
+        }
     }
 
     // The optional demo feeds the same input queue as keyboard play.
@@ -83,12 +109,10 @@ public sealed class PlayerController2D : MonoBehaviour
         }
         else if (TouchDirection != 0f) moveInput = TouchDirection;
 
-        if (restartQueued || body.position.y < spawnPosition.y - fallDistance)
+        if (body.position.y < spawnPosition.y - fallDistance)
         {
-            if (level != null && !restartQueued)
+            if (level != null)
                 level.RecoverFromHazard();
-            else if (level != null)
-                level.RestartLevel();
             else
                 ResetToSpawn();
             return;
@@ -122,7 +146,6 @@ public sealed class PlayerController2D : MonoBehaviour
         body.velocity = Vector2.zero;
         moveInput = 0f;
         ClearJumpState();
-        restartQueued = false;
     }
 
     private bool IsGrounded()

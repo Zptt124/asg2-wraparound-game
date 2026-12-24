@@ -224,6 +224,13 @@ public sealed partial class Loopbound
         }else{
             if(report && (demo || player.DemoInput!=null))Debug.LogError("Unexpected demo mode");
             Debug.Log("MODE "+sector+" demo="+demo+" demoInput="+(player.DemoInput!=null));
+            if(sector==1){
+                bool Hold(bool held,float now)=>player.HoldRestart(held,now);
+                if(Hold(true,0) || Hold(true,.59f) || Hold(false,.59f) || player.RestartProgress!=0 ||
+                   Hold(true,1) || !Hold(true,1.61f) || Hold(true,2.5f))
+                    Debug.LogError("Restart hold, cancellation or latch failed");
+                Hold(false,3);
+            }
             CheckRouteHints();
             Capture(Scenes[sector]);
             if(sector==1){

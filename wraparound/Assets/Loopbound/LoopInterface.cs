@@ -305,7 +305,7 @@ public sealed partial class Loopbound
         if(BrassAction(back==ScreenMode.Pause?"RouteToPause":"RouteMenu",640,695,.88f))Show(back);
         Text("Press 1, 2 or 3 to enter a sector.",0,766,1280,16,Gray);
     }
-    static readonly string[] keys={"A / D / Arrows","Space / W / Up","R","Esc / P"};
+    static readonly string[] keys={"A / D / Arrows","Space / W / Up","Hold R","Esc / P"};
     static readonly string[] actions={"Move","Jump","Restart","Pause / Resume"};
     void Controls(float y)
     {
@@ -349,6 +349,13 @@ public sealed partial class Loopbound
         Box(206,653,868,90,new Color(.012f,.06f,.09f,.72f));
         Box(206,653,868,1,new Color(.92f,.74f,.42f,.44f));
         Controls(681);
+        if(player.RestartProgress>0)RestartMeter(775);
+    }
+    void RestartMeter(float y)
+    {
+        Text("Hold R to restart   /   Release to cancel",340,y,600,18,Gold,true);
+        Box(490,y+16,300,4,Gray);
+        Box(490,y+16,300*player.RestartProgress,4,Teal);
     }
     void Slider(string name,ref float value,int y)
     {
@@ -456,7 +463,8 @@ public sealed partial class Loopbound
         if(demo)Text("DEMO  /  Move to take over",483,34,314,14,Gray,true);
         if(page==ScreenMode.Play)Text("Wraps  "+stage.Wraps+"     Resets  "+stage.Resets+"     "+Clock(elapsed),808,23,368,18,Cream,true);
         Text("TASK   /   0"+sector,8,793,135,17,Gold,true);
-        Text(flow.IsComplete?Repairs[sector]:Hint(),148,793,984,20,Cream,true);
+        if(player.RestartProgress>0)RestartMeter(790);
+        else Text(flow.IsComplete?Repairs[sector]:Hint(),148,793,984,20,Cream,true);
         Text("Esc / P   Pause",1137,793,138,16,Gray);
         if(page==ScreenMode.Play&&Button("II",1208,2,54,44))Pause();
         if((Application.isMobilePlatform||Input.touchCount>0)&&page==ScreenMode.Play){

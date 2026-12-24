@@ -119,6 +119,7 @@ public sealed partial class Loopbound : MonoBehaviour
         if(sector==0){demo=false;ResetStats();return;}
         if(sector==4){sound.Fx("bong",.32f,1.25f);return;}
         player=FindObjectOfType<PlayerController2D>();
+        player.CampaignControls=true;
         flow=FindObjectOfType<LevelFlow>();
         stage=gameObject.AddComponent<LoopStage>();
         stage.Bind(sector,flow,player,sound);
@@ -206,7 +207,7 @@ public sealed partial class Loopbound : MonoBehaviour
     }
     void ResetClock(){elapsed=0;step=tick=0;}
     void Retry(){TakeOver();flow.RestartLevel();Show(ScreenMode.Play);}
-    void OnApplicationFocus(bool focus){if(!focus)pressValid=false;if(!checking&&!focus&&stage&&page==ScreenMode.Play&&!loading)Pause();}
+    void OnApplicationFocus(bool focus){if(!focus){pressValid=false;if(player)player.HoldRestart(false,0);}if(!checking&&!focus&&stage&&page==ScreenMode.Play&&!loading)Pause();}
     void OnApplicationQuit(){if(sound)sound.Save();}
     void Update()
     {
@@ -219,14 +220,19 @@ public sealed partial class Loopbound : MonoBehaviour
         if(movie){UpdateFilm();return;}
         bool escape=Input.GetKeyDown(KeyCode.Escape)||Input.GetKeyDown(KeyCode.P);
         bool enter=Input.GetKeyDown(KeyCode.Return);
+        if(player){
+            bool canRestart=page==ScreenMode.Play || page==ScreenMode.Pause;
+            bool held=canRestart && Application.isFocused && Input.GetKey(KeyCode.R);
+            if(held && demo)TakeOver();
+            if(player.HoldRestart(held,Time.unscaledTime)){Retry();return;}
+        }
         if(page==ScreenMode.Play){
             elapsed+=Time.deltaTime;
             if(escape){Pause();return;}
-            if(demo&&(Input.GetKey(KeyCode.A)||Input.GetKey(KeyCode.D)||Input.GetKey(KeyCode.LeftArrow)||Input.GetKey(KeyCode.RightArrow)||Input.GetKey(KeyCode.W)||Input.GetKey(KeyCode.UpArrow)||Input.GetKey(KeyCode.Space)||Input.GetKey(KeyCode.R)))TakeOver();
+            if(demo&&(Input.GetKey(KeyCode.A)||Input.GetKey(KeyCode.D)||Input.GetKey(KeyCode.LeftArrow)||Input.GetKey(KeyCode.RightArrow)||Input.GetKey(KeyCode.W)||Input.GetKey(KeyCode.UpArrow)||Input.GetKey(KeyCode.Space)))TakeOver();
             Touch();
         }else if(page==ScreenMode.Pause){
             if(escape||enter)Show(ScreenMode.Play);
-            if(Input.GetKeyDown(KeyCode.R))Retry();
         }else if(page==ScreenMode.Clear){
             delay-=Time.unscaledDeltaTime;
             AdvanceClear(enter);
