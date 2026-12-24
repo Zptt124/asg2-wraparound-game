@@ -76,6 +76,14 @@ public sealed partial class Loopbound
         if(world){gameView.enabled=false;gameView.texture=null;RenderTexture.ReleaseTemporary(world);}
         RenderTexture.ReleaseTemporary(output);
     }
+    void CheckSummitHint(string point)
+    {
+        if(sector!=3 || stage.Checkpoint!=5)return;
+        string hint=Hint();
+        Debug.Log("SUMMIT HUD "+point+" "+hint);
+        if(!hint.Contains("right") || !hint.Contains("electric arc") || hint.Contains("relay"))
+            Debug.LogError("Incorrect CP 5 route hint");
+    }
     // Replay from the start for each station so the test uses real unlock conditions.
     IEnumerator CheckRespawns()
     {
@@ -88,6 +96,7 @@ public sealed partial class Loopbound
         var expected=stage.CheckpointPoint(recoveryTarget);
         float beforeHit=elapsed;
         flow.RecoverFromHazard();
+        CheckSummitHint("recovery");
         if(elapsed!=beforeHit)Debug.LogError("Damage cleared timer");
         Debug.Log("RECOVERY level="+sector+" CP="+recoveryTarget+" actual="+body.position+" target="+expected);
         if(stage.Checkpoint!=recoveryTarget || Vector2.Distance(body.position,expected)>.01f)
@@ -175,6 +184,7 @@ public sealed partial class Loopbound
                 if(report && !high && elapsed>(sector==1?13f:sector==2?27f:44f)){high=true;Capture("High"+sector);}
                 if(stage.Checkpoint!=lastCheckpoint){
                     lastCheckpoint=stage.Checkpoint;
+                    CheckSummitHint("arrival");
                     Capture("Level"+sector+"-CP"+lastCheckpoint);
                 }
                 if(sector==1 && !exitDeck && player.transform.position.y>6.5f && player.transform.position.x< -3.5f){

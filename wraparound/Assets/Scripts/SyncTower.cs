@@ -111,7 +111,7 @@ public sealed class SyncTower : MonoBehaviour
         if (p.y < 5.1f) return "Jump through the left edge to the upper gallery.";
         if (p.y < 8.4f) return "Cross on teal, then jump left onto the solid ledge.";
         if (p.y < 12.1f) return "Turn right and climb past the next scanner.";
-        if (p.y < 13.55f) return "Jump through the right edge to the relay.";
+        if (p.y < 13.55f) return "Wrap right, then jump over the electric arc.";
         if (p.y < 15.2f) return "Jump right over the electric arc.";
         if (p.y < 16.75f) return "Jump up to the final scanner deck.";
         if (p.x > -5.33f && p.x < 0) return station.Green ? "Cross the scanner now." : "Wait for the scanner to turn teal.";
