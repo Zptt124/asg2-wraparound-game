@@ -55,7 +55,7 @@ internal sealed class LoopAudio : MonoBehaviour
         source.loop = true;
         source.Play();
     }
-    public void Fx(string id, float volume=.18f, float pitch=1)
+    public void Fx(string id, float volume=.18f, float pitch=1, System.Action<string> onPlayed=null)
     {
         if (Muted || Effects<=0) return;
         var v = voices[voice++ % voices.Length];
@@ -64,6 +64,7 @@ internal sealed class LoopAudio : MonoBehaviour
         v.pitch = pitch;
         v.volume = volume * Effects / .8f;
         v.Play();
+        onPlayed?.Invoke(id);
     }
     void Update()
     {

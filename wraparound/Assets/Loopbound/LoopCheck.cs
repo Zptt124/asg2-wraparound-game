@@ -97,6 +97,20 @@ public sealed partial class Loopbound
         if(world){gameView.enabled=false;gameView.texture=null;RenderTexture.ReleaseTemporary(world);}
         RenderTexture.ReleaseTemporary(output);
     }
+    int railWarnings,railActivations;
+    void CountRailCue(string clip)
+    {
+        if(!flow.HasKey)Debug.LogError("Rail cue before Core B");
+        if(clip=="error")railWarnings++;
+        if(clip=="laserSmall")railActivations++;
+    }
+    void CheckRailAudio(string run)
+    {
+        Debug.Log($"RAIL AUDIO {run} warning={railWarnings} active={railActivations}");
+        if(!flow.HasKey || railWarnings!=1 || railActivations!=1)
+            Debug.LogError("Expected one rail warning and one activation after Core B");
+    }
+
     static void CheckScores()
     {
         for(int level=1;level<=3;level++){
@@ -159,9 +173,12 @@ public sealed partial class Loopbound
         yield return null;
         if(sector==0){Begin(1,true);yield break;}
         Time.timeScale=4;
+        bool replayRail=sector==3 && recoveryTarget==3;
+        if(replayRail)stage.RailCuePlayed=CountRailCue;
         var body=player.GetComponent<Rigidbody2D>();
         while(stage.Checkpoint!=recoveryTarget && page==ScreenMode.Play)yield return null;
         if(stage.Checkpoint!=recoveryTarget){Debug.LogError("Skipped CP "+recoveryTarget);Application.Quit(2);yield break;}
+        if(replayRail)CheckRailAudio("initial");
         var expected=stage.CheckpointPoint(recoveryTarget);
         float beforeHit=elapsed;
         flow.RecoverFromHazard();
@@ -174,6 +191,12 @@ public sealed partial class Loopbound
         if(stage.Checkpoint!=0 || flow.HasKey || elapsed!=0 || stage.Resets!=0 || stage.Wraps!=0)
             Debug.LogError("Restart retained progress or statistics");
         Debug.Log("RESTART "+(recoveryTarget==1?"Pause":"LevelFlow")+" sector="+sector+" time="+elapsed+" wraps="+stage.Wraps+" resets="+stage.Resets);
+        if(replayRail){
+            railWarnings=railActivations=0;
+            while(stage.Checkpoint<3 && page==ScreenMode.Play)yield return null;
+            if(stage.Checkpoint!=3)Debug.LogError("Missed lift return on rail replay");
+            CheckRailAudio("restart");
+        }
         if(++recoveryTarget>stage.CheckpointCount){
             recoveryTarget=1;
             if(sector==3){Debug.Log("RECOVERY FINISHED errors="+errors);Application.Quit(errors==0?0:3);yield break;}
@@ -231,6 +254,7 @@ public sealed partial class Loopbound
                     Debug.LogError("Restart hold, cancellation or latch failed");
                 Hold(false,3);
             }
+            if(sector==3)stage.RailCuePlayed=CountRailCue;
             CheckRouteHints();
             Capture(Scenes[sector]);
             if(sector==1){
@@ -295,6 +319,7 @@ public sealed partial class Loopbound
             if(page==ScreenMode.Clear){
                 if(sector==1 && report && (!seen.Contains("Grate") || !seen.Contains("Wrapped")))
                     Debug.LogError("Missing first wrap observations");
+                if(sector==3)CheckRailAudio("campaign");
                 Debug.Log("CHECK sector="+sector+" time="+elapsed+" wraps="+stage.Wraps+" resets="+stage.Resets);
                 Capture("Clear"+sector);
             }

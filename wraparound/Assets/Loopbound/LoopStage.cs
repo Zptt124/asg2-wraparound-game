@@ -20,6 +20,8 @@ internal sealed class LoopStage : MonoBehaviour
     readonly List<Sprite> owned = new List<Sprite>();
     readonly Sprite[] frames=new Sprite[16], doors=new Sprite[7];
     readonly List<Beam> beams=new List<Beam>();
+    internal System.Action<string> RailCuePlayed;
+    Beam railBeam;
     sealed class Beam
     {
         public SpriteRenderer image;
@@ -265,6 +267,7 @@ internal sealed class LoopStage : MonoBehaviour
         float length=box.size.x*Mathf.Abs(src.transform.lossyScale.x);
         beam.image=Paint("Ray"+index+"_0",src.transform.TransformPoint(box.offset),48/u,length+32/u,7);
         beam.optics=LoopHazard.InstallOptics(beam.image);
+        if(index==2)railBeam=beam;
         beams.Add(beam);
     }
     void OnKey(bool found)
@@ -302,15 +305,17 @@ internal sealed class LoopStage : MonoBehaviour
         }
         foreach(var b in beams){
             int state=b.read();
+            // Core B can take the rail directly from Off to Warning in one tick.
+            b.image.enabled=state!=0;
             if(state!=b.last){
                 if(LoopHazard.InEarshot(b.image)){
-                    if(state==2)sound.Fx("error",.19f,1.1f);
-                    if(state==3)sound.Fx("laserSmall",.16f,.85f);
+                    var observed=b==railBeam?RailCuePlayed:null;
+                    if(state==2)sound.Fx("error",.19f,1.1f,observed);
+                    if(state==3)sound.Fx("laserSmall",.16f,.85f,observed);
                 }
                 b.optics.SetFloat("_Phase",state);
                 b.last=state;
             }
-            b.image.enabled=state!=0;
             b.image.color=new Color(1,1,1,state==2?.7f+.3f*Mathf.Sin(Time.time*27):1);
             if(state!=0)Phase=state;
         }
