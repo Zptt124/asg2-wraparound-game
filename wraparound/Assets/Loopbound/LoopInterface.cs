@@ -385,7 +385,8 @@ public sealed partial class Loopbound
         Text(Titles[sector],0,297,1280,23,Teal,true);
         Stats(640,370);
         string score=layoutSample?"Best  "+Clock(elapsed):best.time>0?"Best  "+Clock(best.time):"Best  --:--.--";
-        Text($"Rank {grade}     /     {score}"+(newBest||layoutSample?"     /     New Best":""),0,448,1280,21,Gold,true);
+        if(!CanRecord(checking) && !layoutSample)Text("Demo run     /     Not recorded",0,448,1280,21,Gold,true);
+        else Text($"Rank {grade}     /     {score}"+(newBest||layoutSample?"     /     New Best":""),0,448,1280,21,Gold,true);
         Text("Up next     /     "+Titles[sector+1],0,490,1280,18,Gray);
         if(BrassAction(sector==3?"RouteEnding":"RouteNext",640,562))Load(next);
         if(Link("Main Menu",640,647))Load("MainMenu");

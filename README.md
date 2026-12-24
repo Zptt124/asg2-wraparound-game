@@ -19,7 +19,7 @@ Unpack the entire Windows build and run `Loopbound.exe` beside its data folder a
 
 Teal scanners are safe, amber warns of activation and red is dangerous. Jump over live grates and arcs. A glowing checkpoint marks the recovery location. Damage keeps the timer running. A full restart clears the current sector's timer, checkpoints, wraps and resets. On the return shuttle, release horizontal input and jump over the low beam.
 
-The fastest time and highest rank are independent local records. S requires zero resets and at most 25, 50 or 85 seconds respectively. A allows up to two resets and 1.5 times the S limit. Other completions earn B. Demo runs (including takeovers) and automated checks cannot set records.
+The fastest time and highest rank are independent local records. S requires zero resets and at most 25, 50 or 85 seconds respectively. A allows up to two resets and 1.5 times the S limit. Other completions earn B. A sector started in Watch Demo stays unranked even after takeover. After taking control, restart the sector or enter the next one to earn records. Uninterrupted demos and automated checks never save scores or clear flags.
 
 ## Open and build
 

@@ -13,8 +13,11 @@ public sealed partial class Loopbound : MonoBehaviour
     static readonly Dictionary<string,Texture2D> art=new Dictionary<string,Texture2D>();
     static int totalWraps,totalResets;
     static float totalTime;
-    static bool demo, demoRun;
-    // Keep the run ineligible even if the player takes over the demo.
+    static bool demo;
+    // Only the controls carry over. Eligibility belongs to the current attempt.
+    bool demoRun;
+    bool CanRecord(bool automated) => !demoRun && !automated;
+    void StartAttempt(){demoRun=demo;}
     const float CalibrationS=25f, TransitS=50f, HubS=85f, ATimeFactor=1.5f;
     const int SMaxResets=0, AMaxResets=2;
     enum Rank { None, B, A, S }
@@ -66,7 +69,7 @@ public sealed partial class Loopbound : MonoBehaviour
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
     static void Install()
     {
-        demoRun=demo=false; checking=false; report=false; recoveryTarget=0; ResetStats();
+        demo=false; checking=false; report=false; recoveryTarget=0; ResetStats();
     }
     const string FullscreenPref="Loopbound.NativeFullscreen";
     static void SetDisplayMode(bool fullscreen)
@@ -118,6 +121,7 @@ public sealed partial class Loopbound : MonoBehaviour
         CreateCanvas();
         if(sector==0){demo=false;ResetStats();return;}
         if(sector==4){sound.Fx("bong",.32f,1.25f);return;}
+        StartAttempt();
         player=FindObjectOfType<PlayerController2D>();
         player.CampaignControls=true;
         flow=FindObjectOfType<LevelFlow>();
@@ -162,7 +166,7 @@ public sealed partial class Loopbound : MonoBehaviour
         grade=Rate(sector,elapsed,stage.Resets);
         best=Record.Read(sector);
         newBest=false;
-        if(!demoRun && !checking){
+        if(CanRecord(checking)){
             newBest=best.Improve(elapsed,grade);
             if(newBest)best.Save(sector);
         }
@@ -185,7 +189,7 @@ public sealed partial class Loopbound : MonoBehaviour
     }
     void Begin(int index,bool watch=false)
     {
-        ResetStats();demoRun=demo=watch;
+        ResetStats();demo=watch;
         if(index==1 && !watch && (page==ScreenMode.Menu || page==ScreenMode.Help))
             PlayFilm("Opening",Scenes[index]);
         else Load(Scenes[index]);
@@ -206,7 +210,7 @@ public sealed partial class Loopbound : MonoBehaviour
         if(enter || (sector<3 && delay<=0))Load(next);
     }
     void ResetClock(){elapsed=0;step=tick=0;}
-    void Retry(){TakeOver();flow.RestartLevel();Show(ScreenMode.Play);}
+    void Retry(){TakeOver();StartAttempt();flow.RestartLevel();Show(ScreenMode.Play);}
     void OnApplicationFocus(bool focus){if(!focus){pressValid=false;if(player)player.HoldRestart(false,0);}if(!checking&&!focus&&stage&&page==ScreenMode.Play&&!loading)Pause();}
     void OnApplicationQuit(){if(sound)sound.Save();}
     void Update()

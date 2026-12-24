@@ -111,6 +111,21 @@ public sealed partial class Loopbound
             Debug.LogError("Expected one rail warning and one activation after Core B");
     }
 
+    // Exercise the same attempt boundaries as Start and Retry without saving.
+    void CheckDemoRules()
+    {
+        if(!demo || CanRecord(false))Debug.LogError("Demo sector started eligible");
+        StartAttempt();
+        if(CanRecord(false))Debug.LogError("Continuing demo became eligible");
+        TakeOver();
+        if(demo || CanRecord(false))Debug.LogError("Takeover changed the current attempt");
+        if(sector==1){
+            StartAttempt();
+            if(!CanRecord(false) || CanRecord(checking))Debug.LogError("Wrong next-sector eligibility or check guard");
+        }
+        Debug.Log("DEMO eligibility checked sector="+sector);
+    }
+
     static void CheckScores()
     {
         for(int level=1;level<=3;level++){
@@ -187,7 +202,11 @@ public sealed partial class Loopbound
         Debug.Log("RECOVERY level="+sector+" CP="+recoveryTarget+" actual="+body.position+" target="+expected);
         if(stage.Checkpoint!=recoveryTarget || Vector2.Distance(body.position,expected)>.01f)
             Debug.LogError("Wrong checkpoint recovery");
-        if(recoveryTarget==1){Pause();Retry();}else flow.RestartLevel();
+        if(recoveryTarget==1){
+            CheckDemoRules();
+            Pause();Retry();
+            if(demo || !CanRecord(false) || CanRecord(checking))Debug.LogError("Wrong restart eligibility or check guard");
+        }else flow.RestartLevel();
         if(stage.Checkpoint!=0 || flow.HasKey || elapsed!=0 || stage.Resets!=0 || stage.Wraps!=0)
             Debug.LogError("Restart retained progress or statistics");
         Debug.Log("RESTART "+(recoveryTarget==1?"Pause":"LevelFlow")+" sector="+sector+" time="+elapsed+" wraps="+stage.Wraps+" resets="+stage.Resets);
@@ -343,7 +362,8 @@ public sealed partial class Loopbound
         foreach(float f in Samples)peak=Mathf.Max(peak,Mathf.Abs(f));
         if(Time.realtimeSinceStartup-started>(recoveryTarget>0||report?240:180)||(!demo&&!report&&stage)){
             Debug.LogError("CHECK FAILED "+sector+" "+page+" step="+step);
-            checking=false;Application.Quit(2);
+            // Keep the score guard active until the player actually exits.
+            Application.Quit(2);
         }
     }
 }
