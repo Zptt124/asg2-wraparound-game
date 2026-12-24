@@ -27,17 +27,22 @@ public sealed partial class Loopbound : MonoBehaviour
         if(seconds<=limit && resets<=SMaxResets)return Rank.S;
         return seconds<=limit*ATimeFactor && resets<=AMaxResets?Rank.A:Rank.B;
     }
+    enum Improvement { None, Time, RankOnly }
+    static string ResultSuffix(Improvement change) =>
+        change==Improvement.Time ? "     /     New Best" :
+        change==Improvement.RankOnly ? "     /     New Rank" : "";
+
     struct Record
     {
         public float time;
         public Rank rank;
-        public bool Improve(float seconds,Rank grade)
+        public Improvement Improve(float seconds,Rank grade)
         {
             bool faster=time<=0 || seconds<time;
             bool higher=grade>rank;
             if(faster)time=seconds;
             if(higher)rank=grade;
-            return faster || higher;
+            return faster ? Improvement.Time : higher ? Improvement.RankOnly : Improvement.None;
         }
         public static Record Read(int level)=>new Record {
             time=PlayerPrefs.GetFloat("Loopbound.BestTime."+level),
@@ -53,7 +58,7 @@ public sealed partial class Loopbound : MonoBehaviour
     }
     Record best;
     Rank grade;
-    bool newBest;
+    Improvement improvement;
     ScreenMode page,back;
     LoopAudio sound;
     LoopStage stage;
@@ -165,10 +170,10 @@ public sealed partial class Loopbound : MonoBehaviour
     {
         grade=Rate(sector,elapsed,stage.Resets);
         best=Record.Read(sector);
-        newBest=false;
+        improvement=Improvement.None;
         if(CanRecord(checking)){
-            newBest=best.Improve(elapsed,grade);
-            if(newBest)best.Save(sector);
+            improvement=best.Improve(elapsed,grade);
+            if(improvement!=Improvement.None)best.Save(sector);
         }
         totalWraps+=stage.Wraps;totalResets+=stage.Resets;totalTime+=elapsed;
         sound.Fx("confirmation",.28f);

@@ -14,7 +14,7 @@ public sealed partial class Loopbound
     void LayoutFrames(string id)
     {
         if(!report || Array.IndexOf(Environment.GetCommandLineArgs(),"-layout-frames")<0)return;
-        if(id!="Select" && id!="Clear1" && id!="Level01" && id!="Pause" && id!="Help" && !id.StartsWith("Credits"))return;
+        if(id!="Select" && id!="Clear1" && id!="Clear2" && id!="Level01" && id!="Pause" && id!="Help" && !id.StartsWith("Credits"))return;
         layoutSample=true;
         foreach(var size in new[]{new Vector2Int(1280,818),new Vector2Int(1920,1080),new Vector2Int(2560,1600)}){
             scale=Mathf.Min(size.x/1280f,size.y/818f);
@@ -134,9 +134,23 @@ public sealed partial class Loopbound
             if(Rate(level,limit,0)!=Rank.S || Rate(level,limit+.1f,0)!=Rank.A ||
                Rate(level,limit,1)!=Rank.A || Rate(level,limit,3)!=Rank.B ||
                Rate(level,limit*2,0)!=Rank.B ||
-               !score.Improve(limit,Rank.S) || !score.Improve(limit-1,Rank.A) ||
-               score.rank!=Rank.S || score.time!=limit-1 || score.Improve(limit,Rank.S))
+               score.Improve(limit,Rank.S)!=Improvement.Time || score.Improve(limit-1,Rank.A)!=Improvement.Time ||
+               score.rank!=Rank.S || score.time!=limit-1 || score.Improve(limit,Rank.S)!=Improvement.None)
                 Debug.LogError("Invalid rating or best for sector "+level);
+
+            // Faster with a worse rank, higher rank with a slower time, then both.
+            var saved=new Record{time=limit,rank=Rank.A};
+            var faster=saved.Improve(limit-1,Rank.B);
+            if(!ResultSuffix(faster).EndsWith("New Best") || saved.time!=limit-1 || saved.rank!=Rank.A)
+                Debug.LogError("Time-only result failed");
+            var higher=saved.Improve(limit,Rank.S);
+            if(!ResultSuffix(higher).EndsWith("New Rank") || saved.time!=limit-1 || saved.rank!=Rank.S)
+                Debug.LogError("Rank-only result failed");
+            saved=new Record{time=limit,rank=Rank.A};
+            var both=saved.Improve(limit-1,Rank.S);
+            if(!ResultSuffix(both).EndsWith("New Best") || saved.time!=limit-1 || saved.rank!=Rank.S)
+                Debug.LogError("Combined result failed");
+            Debug.Log($"SCORE sector={level} faster={faster} higher={higher} both={both}");
         }
     }
 
