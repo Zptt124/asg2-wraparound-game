@@ -76,6 +76,40 @@ public sealed partial class Loopbound
         if(world){gameView.enabled=false;gameView.texture=null;RenderTexture.ReleaseTemporary(world);}
         RenderTexture.ReleaseTemporary(output);
     }
+    void CheckRouteHints()
+    {
+        void Expect(string hint,string fragment)
+        {
+            if(!hint.Contains(fragment))Debug.LogError($"Sector {sector}: expected '{fragment}', got '{hint}'");
+        }
+        if(sector==1){
+            foreach(bool key in new[]{false,true}){
+                Expect(CalibrationHint(new Vector2(-4.3f,-3.48f),key),"Jump left over");
+                Expect(CalibrationHint(new Vector2(-8,-3.48f),key),"Walk off the left edge");
+                Expect(CalibrationHint(new Vector2(8,-3.48f),key),key?"first step":"golden key");
+            }
+            Expect(CalibrationHint(new Vector2(7,3.7f),true),"scanner deck");
+        }else if(sector==2){
+            string Depot(float x,float y,bool key)=>stage.Depot.RouteHint(new Vector2(x,y),key);
+            foreach(bool key in new[]{false,true}){
+                Expect(Depot(-2,-5.6f,key),"up-left");
+                Expect(Depot(-5,-4.36f,key),"grate");
+                Expect(Depot(7,-3.69f,key),"scanner");
+                Expect(Depot(1,-2.27f,key),"launch deck");
+                Expect(Depot(-6,-.84f,key),"left edge");
+            }
+            if(Depot(-6,-.84f,true).Contains("key"))Debug.LogError("Repeated key objective on Depot 05");
+            Expect(Depot(7,-.18f,true),"electric arc deck");
+            Expect(Depot(7,-.18f,false),"key");
+            Expect(Depot(-8,7.54f,true),"left edge");
+        }else{
+            Expect(stage.Tower.RouteHint(new Vector2(-7,.75f),false),"Core A");
+            Expect(stage.Tower.RouteHint(new Vector2(-7,4.66f),true),"left edge");
+            Expect(stage.Tower.RouteHint(new Vector2(7,18.12f),true),"summit exit");
+        }
+        Debug.Log("ROUTE HUD checked sector="+sector);
+    }
+
     void CheckSummitHint(string point)
     {
         if(sector!=3 || stage.Checkpoint!=5)return;
@@ -154,6 +188,7 @@ public sealed partial class Loopbound
         }else{
             if(report && (demo || player.DemoInput!=null))Debug.LogError("Unexpected demo mode");
             Debug.Log("MODE "+sector+" demo="+demo+" demoInput="+(player.DemoInput!=null));
+            CheckRouteHints();
             Capture(Scenes[sector]);
             if(sector==1){
                 yield return new WaitForSecondsRealtime(.3f);Pause();
@@ -171,6 +206,17 @@ public sealed partial class Loopbound
                 r=>r.sharedMaterial && r.sharedMaterial.shader.name=="Loopbound/SoftBeam") : null;
             if(report)Debug.Log("OPTICS sector="+sector+" count="+lights.Length);
             while(page==ScreenMode.Play){
+                if(report && sector==1 && !flow.HasKey){
+                    var pos=player.transform.position;
+                    if(pos.x < -8 && seen.Add("Grate")){
+                        if(!Hint().Contains("Walk off the left edge"))Debug.LogError("Wrong hint after jumping the grate: "+Hint());
+                        Capture("Grate");
+                    }
+                    if(pos.x > 7 && seen.Add("Wrapped")){
+                        if(!Hint().Contains("golden key"))Debug.LogError("Wrong first wrap hint: "+Hint());
+                        Capture("Wrapped");
+                    }
+                }
                 if(report)foreach(var lamp in lights){
                     if(!lamp.enabled || !lamp.gameObject.activeInHierarchy || lamp.color.a<.87f)continue;
                     float y=view.WorldToViewportPoint(lamp.bounds.center).y;
@@ -185,6 +231,8 @@ public sealed partial class Loopbound
                 if(stage.Checkpoint!=lastCheckpoint){
                     lastCheckpoint=stage.Checkpoint;
                     CheckSummitHint("arrival");
+                    if(sector<3 && lastCheckpoint==1 && !Hint().Contains(sector==1?"middle step":"electric arc deck"))
+                        Debug.LogError("Incorrect key pickup hint: "+Hint());
                     Capture("Level"+sector+"-CP"+lastCheckpoint);
                 }
                 if(sector==1 && !exitDeck && player.transform.position.y>6.5f && player.transform.position.x< -3.5f){
@@ -202,6 +250,8 @@ public sealed partial class Loopbound
                 yield return null;
             }
             if(page==ScreenMode.Clear){
+                if(sector==1 && report && (!seen.Contains("Grate") || !seen.Contains("Wrapped")))
+                    Debug.LogError("Missing first wrap observations");
                 Debug.Log("CHECK sector="+sector+" time="+elapsed+" wraps="+stage.Wraps+" resets="+stage.Resets);
                 Capture("Clear"+sector);
             }

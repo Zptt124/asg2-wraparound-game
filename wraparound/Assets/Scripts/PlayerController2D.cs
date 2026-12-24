@@ -13,6 +13,10 @@ public sealed class PlayerController2D : MonoBehaviour
     private Rigidbody2D body;
     private LevelFlow level;
     private Vector2 spawnPosition;
+    // A jump can pass two deck-height thresholds before landing. Keep the last
+    // foothold for the HUD. Respawns zero velocity before the next physics tick.
+    private Vector2 lastDeck;
+    internal Vector2 RoutePosition => Mathf.Abs(body.velocity.y) < .01f ? body.position : lastDeck;
     private float moveInput;
     private const float JumpBuffer = 0.12f;
     private const float EdgeGrace = 0.10f;
@@ -35,7 +39,7 @@ public sealed class PlayerController2D : MonoBehaviour
             box.size -= Vector2.up * headClearance;
             box.offset -= Vector2.up * (headClearance * 0.5f);
         }
-        spawnPosition = body.position;
+        lastDeck = spawnPosition = body.position;
         level = FindObjectOfType<LevelFlow>();
     }
 
@@ -94,7 +98,10 @@ public sealed class PlayerController2D : MonoBehaviour
         velocity.x = moveInput * moveSpeed;
 
         if (velocity.y <= 0.05f && IsGrounded())
+        {
+            lastDeck = body.position;
             graceRemaining = EdgeGrace;
+        }
 
         if (jumpRemaining > 0f && graceRemaining > 0f)
         {

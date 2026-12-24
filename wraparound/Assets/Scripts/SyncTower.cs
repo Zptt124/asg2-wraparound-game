@@ -97,24 +97,30 @@ public sealed class SyncTower : MonoBehaviour
     internal static readonly Vector2 SummitPoint = new Vector2(7.5f,LaunchHeight+.51f);
     public Vector2 ReturnPoint => AtSummit ? SummitPoint : AtRelay ? RelayPoint : Level03PowerLift.LiftPoint;
 
-    public string RouteHint()
+    internal string RouteHint(Vector2 p, bool powered)
     {
-        var p=pip.position;
-        if (!station.Powered)
-        {
-            if (p.y < -6.9f) return p.x < 0 ? "Jump the live grate and wrap left." : "Jump onto the right step, then jump left.";
-            if (p.y < -3.9f) return "Cross on teal, then jump left onto the solid ledge.";
-            if (p.y < -1.1f) return "Climb right. Wait for the second scanner.";
-            return "Jump through the right edge to Core A.";
+        if (p.y < -6.95f) {
+            if (p.x > 0) return "Jump onto the right step.";
+            return p.x > -6.94f ? "Jump left over the live grate." : "Walk off the left edge.";
         }
-        if (p.y < 3.8f) return "Climb onto the new platform above the lift.";
-        if (p.y < 5.1f) return "Jump through the left edge to the upper gallery.";
-        if (p.y < 8.4f) return "Cross on teal, then jump left onto the solid ledge.";
-        if (p.y < 12.1f) return "Turn right and climb past the next scanner.";
-        if (p.y < 13.55f) return "Wrap right, then jump over the electric arc.";
-        if (p.y < 15.2f) return "Jump right over the electric arc.";
-        if (p.y < 16.75f) return "Jump up to the final scanner deck.";
-        if (p.x > -5.33f && p.x < 0) return station.Green ? "Cross the scanner now." : "Wait for the scanner to turn teal.";
+        if (p.y < -5.55f) return "Jump up-left to the first scanner.";
+        if (p.y < -4.15f) return p.x > 4.96f ? "Cross left on teal." : "Jump up-left to the solid ledge.";
+        if (p.y < -2.75f) return "Jump up-right to the second scanner.";
+        if (p.y < -1.35f) return p.x < 4.96f ? "Cross right on teal." : "Jump up-right to the wrap ledge.";
+        if (p.y < .05f) return "Jump through the right edge to Core A.";
+        if (!powered) return "Collect Core A on the left landing.";
+        if (p.y < 3.8f) return "Jump up-left onto the relay deck above the lift.";
+        if (p.y < 5.35f) return "Jump through the left edge to the upper gallery.";
+        if (p.y < 6.75f) return "Jump up-left to the scanner deck.";
+        if (p.y < 8.15f) return p.x > 4.93f ? "Cross left on teal." : "Jump up-left to the solid ledge.";
+        if (p.y < 9.55f) return "Jump up-right to the next step.";
+        if (p.y < 10.95f) return "Jump up-right to the next scanner.";
+        if (p.y < 12.35f) return p.x < 5.28f ? "Cross right on teal." : "Jump up-right to the summit deck.";
+        if (p.y < 13.75f) return "Wrap right, then jump over the electric arc.";
+        if (p.y < 15.2f) return p.x < -5.36f ? "Jump right over the electric arc." : "Jump up-right to the next step.";
+        if (p.y < 16.75f) return "Jump up-left to the final scanner deck.";
+        if (p.x > 0) return "Enter the summit exit.";
+        if (p.x > -5.33f) return station.Green ? "Cross left now." : "Wait for the scanner to turn teal.";
         return "Jump left at the arrows. Steer toward the door.";
     }
 

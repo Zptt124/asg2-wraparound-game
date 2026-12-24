@@ -189,74 +189,45 @@ public sealed class TransitDepot : MonoBehaviour
         snapNext = true;
     }
 
-    public string RouteHint()
+    internal string RouteHint(Vector2 p, bool hasKey)
     {
-        if (pip == null)
-            return "Climb the depot platforms and use the wrap edges.";
-
-        Vector2 p = pip.position;
-        bool hasKey = flow != null && flow.HasKey;
-
-        if (!hasKey)
+        // Reuse the same route after a fall, even with a key or a saved checkpoint.
+        if (p.y < -5f) return "Jump up-left onto the electrified deck.";
+        if (p.y < -4f && p.x < 0f)
+            return p.x > -6.5f ? "Jump left over the electrified grate."
+                               : "Jump through the left edge to the right deck.";
+        if (p.y < -3f) return "Climb up-left toward the scanner deck.";
+        if (p.y < -1.55f)
         {
-            if (p.y < -5.3f)
-                return "Jump up-left onto the electrified deck.";
-            if (p.y < -4.3f && p.x < 0f)
-                return p.x > -6.50f
-                    ? "Jump left over the electrified grate."
-                    : "Jump through the left edge to the right deck.";
-            if (p.y < -3.4f)
-                return "Climb up-left toward the scanner deck.";
-            if (p.y < -1.8f)
-            {
-                if (p.x <= 1.35f)
-                    return "Jump up-left onto the long launch deck.";
-                return ScannerSafe(2)
-                    ? "Cross left through the scanner now."
-                    : "Wait for the scanner to turn teal, then cross left.";
-            }
-            return "Run left and jump through the edge to grab the key.";
+            if (p.x <= 1.35f) return "Jump up-left onto the long launch deck.";
+            return ScannerSafe(2) ? "Cross left through the scanner now."
+                                  : "Wait for the scanner to turn teal, then cross left.";
         }
-
-        if (!AtUpperCheckpoint)
+        // Depot 05 and 06 are only 0.66 units apart in height.
+        if (p.y < -.5f) return hasKey ? "Jump through the left edge to the right deck."
+                                      : "Jump through the left edge to grab the key.";
+        if (!hasKey) return p.y < .55f ? "Collect the key on the right deck."
+                                       : "Return to the key deck below the electric arc.";
+        if (p.y < .55f) return "Jump up-left toward the electric arc deck.";
+        if (p.y < 1.95f) return p.x > -.1f ? "Jump left over the electric arc."
+                                           : "Jump up-left onto the upper wrap deck.";
+        if (p.y < 3.5f && p.x < 0f) return "Jump through the left edge to the far-right deck.";
+        if (p.y < 4f) return "Jump up-left onto the next step.";
+        if (p.y < 5.45f) return "Jump up-left to the upper checkpoint.";
+        if (p.y < 6.85f) return "Jump up-left toward the exit laser.";
+        if (p.y < 7.87f && p.x < 0f)
         {
-            if (p.y < 0.2f)
-                return "Jump up-left toward the electric arc deck.";
-            if (p.y < 1.6f)
-                return p.x > -0.10f
-                    ? "Jump left over the electric arc."
-                    : "Jump up-left onto the upper wrap deck.";
-            if (p.y < 3.5f && p.x < 0f)
-                return "Jump through the left edge to the far-right deck.";
-            if (p.y < 5.2f)
-                return "Climb the staggered steps left to the upper checkpoint.";
-            return "Land on the checkpoint platform to save your progress.";
+            if (p.x <= -7f) return "Jump through the left edge to the waiting deck.";
+            return ScannerSafe(4) ? "Cross the laser now, then wrap left."
+                                  : "Wait for the laser to turn teal.";
         }
-
-        if (p.y < 6.4f)
-            return "Jump up-left toward the exit laser.";
-
-        if (p.y < 7.55f && p.x < 0f)
+        if (p.y < 8.9f) return "Jump up-left toward the final scanner.";
+        if (p.y < 10.27f)
         {
-            if (p.x <= -6.85f)
-                return "Jump through the left edge to the waiting deck.";
-            return ScannerSafe(4)
-                ? "Cross the laser now, then wrap left."
-                : "Wait for the laser to turn teal.";
+            if (p.x <= 1.35f) return "Jump up-left onto the exit platform.";
+            return ScannerSafe(5) ? "Cross the final scanner to the left now!"
+                                  : "Wait for the final scanner to turn teal.";
         }
-
-        if (p.y < 8.65f && p.x > 0f)
-            return "Wait safely here, then climb up-left toward the final scanner.";
-
-        if (p.y < 10.10f)
-        {
-            if (p.x <= 1.35f)
-                return "Jump up-left onto the exit platform.";
-            return ScannerSafe(5)
-                ? "Cross the final scanner now!"
-                : "Wait for the final scanner to turn teal.";
-        }
-
         return "Enter the unlocked transit exit door.";
     }
 

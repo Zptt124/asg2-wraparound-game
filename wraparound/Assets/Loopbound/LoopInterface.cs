@@ -379,20 +379,52 @@ public sealed partial class Loopbound
         if(BrassAction(sector==3?"RouteEnding":"RouteNext",640,562))Load(next);
         if(Link("Main Menu",640,647))Load("MainMenu");
     }
+    // Heights are standing body centres, not the platform sprites' origins.
+    static string CalibrationHint(Vector2 p,bool key)
+    {
+        if(p.y < -2.8f){
+            if(p.x>0)return key?"Jump up-left onto the first step.":"Jump up-left to the golden key.";
+            return p.x > -6.8f?"Jump left over the electrified grate.":"Walk off the left edge to wrap right.";
+        }
+        if(p.y < -1.4f)return key?"Jump up-left to the middle step.":"Collect the golden key on this platform.";
+        if(!key)return p.y<0?"Drop right to the golden key.":"Return down the steps to the golden key.";
+        if(p.y < 0)return "Jump up-left to the wrap ledge.";
+        if(p.y < 1.45f)return p.x<0?"Walk off the left edge.":"Jump up-left to the centre step.";
+        if(p.y < 2.95f)return "Jump up-left to the next wrap ledge.";
+        if(p.y < 4.4f)return p.x<0?"Walk off the left edge.":"Jump up-left onto the scanner deck.";
+        if(p.y < 5.9f)return p.x>1?"Cross left when the scanner turns teal.":"Jump up-left to the exit deck.";
+        return "Enter the unlocked door.";
+    }
+
     string Hint()
     {
         bool key=flow.HasKey;
-        if(sector==1)return key?"Climb the steps and wrap left at the chevrons. Cross the scanner on teal.":"Walk off the left edge to find the golden key.";
+        var deck=player.RoutePosition;
+        Vector2 now=player.transform.position;
+        // Both keys can be picked up in the air, before the first landing.
+        if(sector<3 && key){
+            var pickup=stage.CheckpointPoint(1);
+            if(deck.y<pickup.y-.3f && Mathf.Abs(now.x-pickup.x)<3f && now.y>pickup.y-.3f)
+                deck=pickup;
+        }
+        if(sector>1 && Mathf.Abs(now.x-deck.x)>10)
+            return now.x>0?"Land on the right deck.":"Land on the left deck.";
+        if(sector==1){
+            // Follow horizontal progress over the grate and through the wrap.
+            if(deck.y < -2.8f)deck.x=now.x;
+            return CalibrationHint(deck,key);
+        }
         if(sector==2){
-            if(stage.Depot)return stage.Depot.RouteHint();
+            if(stage.Depot)return stage.Depot.RouteHint(deck,key);
             if(!key)return "Climb the left steps. Jump left from the edge.";
             return stage.Phase==2?"Warning! Wait for the next safe window.":stage.Phase==3?"Laser active. Stay on the right platform.":"Climb the right steps. Watch the exit scanner.";
         }
         var l=stage.Lift;
-        if(stage.Tower && (!l.Powered||l.Returned))return stage.Tower.RouteHint();
+        if(stage.Tower && (!l.Powered||l.Returned))return stage.Tower.RouteHint(deck,l.Powered);
         if(!l.Powered)return "Wrap left, climb the steps, then jump through the right edge to Core A.";
         if(l.Returned)return l.Green?"Jump through the left edge to reach the exit.":"Wait for the exit laser to switch off.";
-        if(!l.RailOpen)return "Jump onto the gold lift.";
+        if(!l.RailOpen)return l.Top>.73f?"Ride the lift to the shuttle rail.":"Jump onto the gold lift.";
+        if(!key && player.transform.position.x>3)return "Collect Core B on this landing.";
         if(!key)return "Ride the shuttle right and jump to Core B.";
         if(l.Cleared)return "Jump left onto the lift.";
         if(l.JumpWindow)return "Jump now! Release the movement keys.";
