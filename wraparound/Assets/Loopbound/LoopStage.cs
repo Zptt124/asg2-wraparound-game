@@ -303,8 +303,10 @@ internal sealed class LoopStage : MonoBehaviour
         foreach(var b in beams){
             int state=b.read();
             if(state!=b.last){
-                if(state==2)sound.Fx("error",.19f,1.1f);
-                if(state==3)sound.Fx("laserSmall",.16f,.85f);
+                if(LoopHazard.InEarshot(b.image)){
+                    if(state==2)sound.Fx("error",.19f,1.1f);
+                    if(state==3)sound.Fx("laserSmall",.16f,.85f);
+                }
                 b.optics.SetFloat("_Phase",state);
                 b.last=state;
             }

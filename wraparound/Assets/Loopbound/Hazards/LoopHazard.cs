@@ -46,6 +46,19 @@ public sealed class LoopHazard : MonoBehaviour
         return material;
     }
 
+    // Use sprite bounds: warning beams have no active trigger. The game camera
+    // is orthographic and axis-aligned, with a fixed 16:9 play area.
+    internal static bool InEarshot(SpriteRenderer beam)
+    {
+        var camera = Camera.main;
+        if (!camera || !beam.enabled || !beam.gameObject.activeInHierarchy) return false;
+        var bounds = beam.bounds;
+        var delta = bounds.center - camera.transform.position;
+        const float margin = .15f;
+        return Mathf.Abs(delta.x) <= camera.orthographicSize * camera.aspect + bounds.extents.x + margin
+            && Mathf.Abs(delta.y) <= camera.orthographicSize + bounds.extents.y + margin;
+    }
+
     private void OnDestroy()
     {
         if(optics)Destroy(optics);
@@ -107,14 +120,14 @@ public sealed class LoopHazard : MonoBehaviour
             Phase next = time < safeDuration ? Phase.Safe :
                 time < safeDuration + warningDuration ? Phase.Warning : Phase.Active;
             if (next != State && !audioBus) audioBus = FindObjectOfType<LoopAudio>();
-            if (next != State && audioBus)
+            face.sprite = frames[0];
+            if (next != State && audioBus && InEarshot(face))
             {
                 if (next == Phase.Warning) audioBus.Fx("error", .19f, 1.1f);
                 if (next == Phase.Active) audioBus.Fx("laserSmall", .16f, .85f);
             }
             if(next!=State)optics.SetFloat("_Phase",(int)next);
             State = next;
-            face.sprite = frames[0];
             face.color = new Color(1,1,1,next == Phase.Warning ? .76f + .24f * Mathf.Sin(time * 27) : 1);
         }
         else
