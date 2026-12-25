@@ -34,6 +34,9 @@ public sealed partial class Loopbound
 
     void StartCheck()
     {
+#if UNITY_WEBGL && !UNITY_EDITOR
+        return;
+#else
         if(checking && sector==0){
             if(!returningFromEnding)errors++;
             Debug.Log("CHECK FINISHED wraps="+totalWraps+" resets="+totalResets+" errors="+errors);
@@ -52,6 +55,7 @@ public sealed partial class Loopbound
             Directory.CreateDirectory(Captures);
         }
         if(checking)StartCoroutine(Check());
+#endif
     }
     void Capture(string id)
     {

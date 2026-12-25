@@ -35,7 +35,13 @@ internal sealed class LoopAudio : MonoBehaviour
         for (int i=0;i<2;i++) tracks[i] = Channel();
         for (int i=0;i<voices.Length;i++) voices[i] = Channel();
         foreach (var clip in Resources.LoadAll<AudioClip>("Loopbound/Sfx"))
+        {
             sounds.Add(clip.name.Split('_')[0], clip);
+#if UNITY_WEBGL
+            // Browsers decode in the background, so have every effect ready first.
+            clip.LoadAudioData();
+#endif
+        }
     }
     public void Save()
     {

@@ -180,7 +180,7 @@ public sealed partial class Loopbound
             case 3:Show(ScreenMode.Help);break;
             case 4:Show(ScreenMode.Settings);break;
             case 5:Show(ScreenMode.Credits);break;
-            case 6:Application.Quit();break;
+            case 6:Quit();break;
         }
     }
     float MenuGlow(string id,bool focused)
@@ -233,15 +233,15 @@ public sealed partial class Loopbound
             bool hover=r.Contains(pointer);
             float a=MenuGlow(utilityNames[i],hover);
             bool off=i==0?sound.MusicOff:i==1&&sound.Muted;
-            if(hover)tip=i==0?(off?"Music on":"Music off"):i==1?(off?"Unmute":"Mute"):(Screen.fullScreen?"Windowed":"Full screen");
+            if(hover)tip=i==0?(off?"Music on":"Music off"):i==1?(off?"Unmute":"Mute"):(Fullscreen?"Windowed":"Full screen");
             ButtonLayer(Art("StationSpark"),new Rect(x-41,5,82,82),new Color(1,1,1,a));
-            Picture(i==2&&Screen.fullScreen?"StationIcon7":utilityIcons[i],x-28-a,18-a,56+2*a,56+2*a);
+            Picture(i==2&&Fullscreen?"StationIcon7":utilityIcons[i],x-28-a,18-a,56+2*a,56+2*a);
             ButtonLayer(Art("StationSlash"),r,new Color(1,1,1,off?1:0));
             if(!Hit(r))continue;
             sound.Fx("click",.16f);
             if(i==0)sound.MusicOff=!sound.MusicOff;
             else if(i==1)sound.Muted=!sound.Muted;
-            else SetDisplayMode(!Screen.fullScreen);
+            else SetDisplayMode(!Fullscreen);
         }
         Text(tip,1037,92,215,16,Cream,true);
     }

@@ -79,6 +79,10 @@ public sealed partial class Loopbound : MonoBehaviour
     const string FullscreenPref="Loopbound.NativeFullscreen";
     static void SetDisplayMode(bool fullscreen)
     {
+#if UNITY_WEBGL && !UNITY_EDITOR
+        // Screen.fullScreen would wait for the player's next click, so ask the browser directly.
+        LoopSetFullscreen(fullscreen?1:0);
+#else
         var display=Screen.mainWindowDisplayInfo;
         if(fullscreen){
             Screen.SetResolution(display.width,display.height,FullScreenMode.FullScreenWindow);
@@ -87,6 +91,27 @@ public sealed partial class Loopbound : MonoBehaviour
             Screen.SetResolution(Mathf.RoundToInt(1280*fit),Mathf.RoundToInt(818*fit),FullScreenMode.Windowed);
         }
         PlayerPrefs.SetInt(FullscreenPref,fullscreen?1:0);
+#endif
+    }
+#if UNITY_WEBGL && !UNITY_EDITOR
+    [System.Runtime.InteropServices.DllImport("__Internal")]
+    static extern void LoopLeavePage();
+    [System.Runtime.InteropServices.DllImport("__Internal")]
+    static extern void LoopSetFullscreen(int on);
+    [System.Runtime.InteropServices.DllImport("__Internal")]
+    static extern int LoopIsFullscreen();
+    static bool Fullscreen=>LoopIsFullscreen()!=0;
+#else
+    static bool Fullscreen=>Screen.fullScreen;
+#endif
+    void Quit()
+    {
+#if UNITY_WEBGL && !UNITY_EDITOR
+        sound.Save();
+        LoopLeavePage();
+#else
+        Application.Quit();
+#endif
     }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -223,7 +248,7 @@ public sealed partial class Loopbound : MonoBehaviour
         if(loading)return;
         CheckProgress();
         Layout();
-        if(Input.GetKeyDown(KeyCode.F11))SetDisplayMode(!Screen.fullScreen);
+        if(Input.GetKeyDown(KeyCode.F11))SetDisplayMode(!Fullscreen);
         if(Input.GetKeyDown(KeyCode.M))sound.Muted=!sound.Muted;
         if(Input.GetKeyDown(KeyCode.B))sound.MusicOff=!sound.MusicOff;
         if(movie){UpdateFilm();return;}
