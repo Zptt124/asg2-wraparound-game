@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Play LOOPBOUND: The Last Inspector</title>
+<meta name="description" content="Play LOOPBOUND in a desktop browser. No download needed.">
+<meta name="theme-color" content="#04141c">
+<link rel="icon" href="../media/icon.png">
+<style>
+:root{color-scheme:dark;--ink:#04141c;--cream:#fff1d0;--soft:#c3d2cf;--brass:#f0bf76;--teal:#62e2d0;--serif:Georgia,"Gelasio","Times New Roman",serif;--sans:"Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--ink);overflow:hidden}
+#game{display:block;width:100vw;height:100vh;background:var(--ink);outline:none}
+#cover{position:fixed;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:var(--soft);font:17px/1.6 var(--sans);overflow:auto;
+  background:linear-gradient(#04141cb3,#04141ce6),url(../media/night.webp) 60% 40%/cover var(--ink);transition:opacity .35s}
+#cover.gone{opacity:0;pointer-events:none}
+#cover img{width:min(430px,78vw);height:auto;display:block;margin:0 auto 10px}
+#bar{width:min(420px,78vw);height:10px;margin:18px auto 10px;border:1px solid var(--brass);border-radius:6px;padding:2px}
+#fill{height:100%;width:0;background:var(--teal);border-radius:3px;transition:width .2s}
+#play{display:none;margin:14px auto 10px;min-height:62px;padding:12px 58px;font:700 22px/1.2 var(--serif);color:var(--cream);background:linear-gradient(#2b7467,#14493f);border:2px solid var(--brass);cursor:pointer;
+  clip-path:polygon(18px 0,calc(100% - 18px) 0,100% 50%,calc(100% - 18px) 100%,18px 100%,0 50%)}
+#play:hover{filter:brightness(1.22)}
+#play:focus-visible{outline:3px solid var(--teal);outline-offset:-7px}
+#cover p{margin:6px auto;max-width:52ch}
+#keys{color:var(--cream)}
+#cover a{color:var(--teal)}
+.ready #bar{display:none}.ready #play{display:block}
+</style>
+</head>
+<body>
+<canvas id="game" width="1280" height="818" tabindex="-1" aria-label="LOOPBOUND game"></canvas>
+<div id="cover">
+  <div>
+    <img src="../media/crest.webp" width="900" height="657" alt="LOOPBOUND: The Last Inspector">
+    <div id="bar" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100"><div id="fill"></div></div>
+    <button id="play" type="button">Play</button>
+    <p id="status" role="status">Loading the game</p>
+    <p id="keys">Move with A / D or the arrow keys. Jump with Space. Pause with P. Hold R to restart a level.</p>
+    <p>Needs a keyboard and a desktop browser. <a href="../">Back to the game page</a></p>
+  </div>
+</div>
+<script>
+(function () {
+  var canvas = document.getElementById('game'), cover = document.getElementById('cover'),
+      fill = document.getElementById('fill'), bar = document.getElementById('bar'),
+      status = document.getElementById('status'), play = document.getElementById('play');
+  function fail(text) {
+    bar.style.display = 'none';
+    cover.classList.remove('gone', 'ready');
+    status.innerHTML = '';
+    status.append(text + ' ');
+    var a = document.createElement('a');
+    a.href = '../#download';
+    a.textContent = 'Download the Windows version instead.';
+    status.append(a);
+  }
+  if (!document.createElement('canvas').getContext('webgl2')) {
+    fail('This browser does not support WebGL 2.');
+    return;
+  }
+  var config = {
+    dataUrl: 'Build/c716f404dd0d074e57ee20ce6a3e6727.data.unityweb',
+    frameworkUrl: 'Build/8a61a81677929cd4ad2bd9e5e25ddd3f.framework.js.unityweb',
+    codeUrl: 'Build/a23da28d69673aea5a6e496e13871b3e.wasm.unityweb',
+    streamingAssetsUrl: 'StreamingAssets',
+    companyName: "DefaultCompany",
+    productName: "LOOPBOUND",
+    productVersion: "1.0",
+    showBanner: function (message, type) {
+      if (type === 'error') fail('The game could not start.');
+      console[type === 'error' ? 'error' : 'warn'](message);
+    }
+  };
+  var script = document.createElement('script');
+  script.src = 'Build/b23dd96997961653e2825455633aac82.loader.js';
+  script.onerror = function () { fail('The game files could not be loaded.'); };
+  script.onload = function () {
+    createUnityInstance(canvas, config, function (amount) {
+      var percent = Math.round(amount * 100);
+      fill.style.width = percent + '%';
+      bar.setAttribute('aria-valuenow', percent);
+      status.textContent = amount < .9 ? 'Loading the game: ' + percent + '%' : 'Starting the game';
+    }).then(function (instance) {
+      window.loopbound = instance;
+      status.textContent = 'Ready. Sound is on.';
+      cover.classList.add('ready');
+      play.focus();
+    }).catch(function (error) {
+      console.error(error);
+      fail('The game could not start.');
+    });
+  };
+  document.body.appendChild(script);
+  // The click also lets the browser start the sound.
+  play.addEventListener('click', function () {
+    cover.classList.add('gone');
+    play.blur();
+    canvas.focus();
+  });
+})();
+</script>
+</body>
+</html>
