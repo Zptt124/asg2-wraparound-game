@@ -1,5 +1,7 @@
 # LOOPBOUND | The Last Inspector
 
+**[Game Website](https://zptt124.github.io/asg2-wraparound-game/)** · **[Play Online](https://zptt124.github.io/asg2-wraparound-game/play/)** · **[Download for Windows](https://github.com/Zptt124/asg2-wraparound-game/releases/download/v0.2.0/LOOPBOUND-Windows-x64.zip)**
+
 A single-player 2D puzzle platformer for SWE 305. Guide Pip through three sectors to restore power to Luma City. Crossing either side of the playfield brings Pip back at the opposite edge at the same height. Use the wrap routes to collect keys, power the lift and return with both cores.
 
 [Background composition studies](ArtSources/BackgroundStudies/) — Five layered Krita sketches based on the finished game scenes.
