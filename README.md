@@ -2,6 +2,8 @@
 
 A single-player 2D puzzle platformer for SWE 305. Guide Pip through three sectors to restore power to Luma City. Crossing either side of the playfield brings Pip back at the opposite edge at the same height. Use the wrap routes to collect keys, power the lift and return with both cores.
 
+[Background composition studies](ArtSources/BackgroundStudies/) — Five layered Krita sketches based on the finished game scenes.
+
 ## Play
 
 Unpack the entire Windows build and run `Loopbound.exe` beside its data folder and supporting files. **Start Game** plays the introduction. **Level Select** opens any sector directly. **Watch Demo** plays the route using the same movement controller. Move, jump or hold R to take over.
